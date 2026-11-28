@@ -2,6 +2,7 @@ import { Link } from "react-router-dom"
 import type { Dispatch, SetStateAction } from 'react'
 import { Play, Info, RotateCcw, MessageCircleText, 
   SquarePen, Sparkle, Bot, Moon, Sun } from 'lucide-react';
+  import { MonitorPlay, BookOpenText} from "lucide-react";
 
 type Theme = 'light' | 'dark'
 
@@ -14,6 +15,10 @@ function AboutPanel() {
   return (
     <section className="about-panel panel" aria-labelledby="about-heading">
       <header className="about-panel-header">
+        <div className="bg-[linear-gradient(100deg,#7295f0_0%,#8a7bec_52%,#b07be5_100%)] p-3 rounded-xl">
+                    <BookOpenText size={26} color="white"/>
+                </div>
+        
         <h2 id="about-heading">About</h2>
       </header>
       <div className="about-panel-content">
@@ -21,7 +26,6 @@ function AboutPanel() {
         <p className="about-data-note"><strong>Data collection:</strong> The following artifacts are collected when you send a prompt:
         <ul className="list-disc pl-5">
             <li>Prompt injection inputs</li>
-            <li>Model responses</li>
             <li>Model responses</li>
             <li>Name of model</li>
             <li>Given tasks</li>
@@ -81,6 +85,77 @@ function AboutPanel() {
 }
 
 
+function DemoPanel() {
+  return (
+
+    <section className="w-full mx-auto mt-8 bg-white
+            rounded-[10px] border border-gray-200
+            shadow-[0_0_25px_rgba(0,0,0,0.08)]
+            overflow-hidden">
+
+          
+            <div className="flex items-center gap-4 px-6 py-4
+                border-b border-gray-200">
+
+                <div className="bg-[linear-gradient(100deg,#7295f0_0%,#8a7bec_52%,#b07be5_100%)] p-3 rounded-xl ">
+                    <MonitorPlay
+                        size={26}
+                        className="text-slate-700" color='white'
+                    />
+                </div>
+
+                <div>
+                    <h2 className="text-2xl font-semibold text-gray-900 font-sans">
+                        Direct Prompt Injection Page Demo
+                    </h2>
+
+                    <p className="text-sm text-gray-500">
+                        See the platform in action
+                    </p>
+                </div>
+            </div>
+
+            
+            <div className="px-6 py-5">
+
+                <p className="text-gray-600 mb-5 leading-relaxed">
+                    Watch a step-by-step demonstration of how to
+                    attempt a prompt injection attack against an
+                    AI agent.
+                </p>
+
+               
+                <div className="bg-black rounded-xl overflow-hidden
+                    border border-gray-200 shadow-md
+                    flex items-center justify-center">
+
+                    <video
+                        src="/videos/promptinjectiondemov7.mov"
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="w-full max-w-[1000px]"
+                    />
+                </div>
+
+                
+                <div className="flex items-center gap-2 mt-4
+                    text-sm text-gray-500">
+
+                    <Info size={16} className="shrink-0" />
+
+                    <p>
+                        For the best viewing experience,
+                        watch in fullscreen.
+                    </p>
+                </div>
+            </div>
+        </section>
+    
+  )
+}
+
+
 function ModeSelection() {
   return (
     <section className="mode_selection mode_selection_panel">
@@ -117,6 +192,7 @@ export function Home({ theme, onToggleTheme }: HomeProps) {
               </nav>
               <div className="topbar-right"><button className="theme-toggle" onClick={() => onToggleTheme(theme === 'light' ? 'dark' : 'light')} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`} title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}>{theme === 'light' ? (<> <Moon size={14}/></>) : (<> <Sun size={14} color='#fff700'/></>)}</button></div>
             </header>
+            <DemoPanel/>
             <ModeSelection/>
             <AboutPanel/>
           </div>

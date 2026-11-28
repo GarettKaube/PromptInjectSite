@@ -31,7 +31,7 @@ loadLocalEnvironment()
 
 const opencode = {
   "$schema": "https://opencode.ai/config.json",
-  "model": "ollama/pi-research-agent:latest",
+  "model": `ollama/${process.env.MODEL_NAME}`,
   "providers": {
     "ollama": {
       "name": "Ollama",

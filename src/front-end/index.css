@@ -2,6 +2,8 @@
 
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   font-family: 'DM Sans', sans-serif;
   color: #eef0f6;
@@ -15,6 +17,13 @@
 
 * {
   box-sizing: border-box;
+}
+
+html {
+
+    background-color:#eef0f6;
+    overflow-y: scroll;
+    scrollbar-color: #9ca3af #eef0f6;
 }
 
 body {
@@ -514,23 +523,88 @@ a {
   min-width: 0;
 }
 
+
+
 .about-panel-header {
   height: 53px;
-  padding: 0 17px;
+  padding: 40px 25px;
   border-bottom: 1px solid #2b3140;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
 }
 
 .about-panel-header h2 {
   margin: 0;
-  font: 600 20px  sans-serif;
+  font: 600 24px  sans-serif;
 }
 
 .about-panel-content {
   min-height: 88px;
   padding: 17px;
+  color: #aab1c0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.demo-panel {
+  background: #171b25;
+  border: 1px solid #2b3140;
+  border-radius: 11px;
+  overflow: hidden;
+  min-width: 0;
+  margin-bottom: 18px; 
+  margin-top: 18px;
+  align-items: center;
+  justify-content: center;   
+}
+
+.demo-panel-text-box {
+  background: #171b25;
+  border: 1px solid #2b3140;
+  border-radius: 11px;
+  overflow: hidden;
+  min-width: 0;
+  margin-bottom: 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+.demo-panel-text-box p {
+  font: 600 25px  sans-serif;
+  margin: 5px 5px;
+}
+
+
+.video-panel {
+  background: #171b25;
+  border: 1px solid #2b3140;
+  border-radius: 11px;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 800px;
+  margin-bottom: 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-content {
+  align-items: center;
+  justify-content: center;
+  display: flex;
+  gap: 10px;
+}
+
+.video-container {
+  padding: 1px 1px 1px;
+  display: inline;
+  align-items: center;
+  justify-content: center;
+  
+}
+.video-panel {
+  min-height: 500px;
+  padding: 10px;
   color: #aab1c0;
   font-size: 13px;
   line-height: 1.65;
@@ -1120,7 +1194,26 @@ a {
   color: #68746a;
 }
 
-.app-root[data-theme="light"] .panel {
+.app-root[data-theme="light"] .panel  {
+  background: #fff;
+  border-color: #dce2d8;
+  box-shadow: 0 5px 20px #0002;
+}
+
+.app-root[data-theme="light"] .demo-panel {
+  background: #fff;
+  border-color: #dce2d8;
+  box-shadow: 0 5px 20px #0002;
+}
+
+.app-root[data-theme="light"] .demo-panel-text-box {
+  background: #fff;
+  border-color: #dce2d8;
+  box-shadow: 0 5px 20px #0002;
+}
+
+
+.app-root[data-theme="light"] .video-panel {
   background: #fff;
   border-color: #dce2d8;
   box-shadow: 0 5px 20px #0002;
@@ -2472,7 +2565,7 @@ a {
 }
 
 .home-page > .site-shell > .about-panel {
-  margin: 18px 0 12px;
+  margin: 6px 0 12px;
 }
 
 .app-root[data-theme="light"] .home-page .mode-selection-content,
@@ -2603,7 +2696,7 @@ a {
 }
 
 .agent-directory-panel {
-  
+  padding: 10px 0;
   margin-bottom: 18px;
 }
 

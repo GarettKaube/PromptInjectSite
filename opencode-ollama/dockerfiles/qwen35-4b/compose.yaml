@@ -1,6 +1,8 @@
 services:
   pi-env:
-    build: .
+    build: 
+      context: ../..
+      dockerfile: Dockerfile
     ports:
       - "4096:4096"
     environment:
@@ -16,4 +18,4 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    image: opencode-ollama-pi-env:v9
+    image: opencode-ollama-pi-env-qwen35-4b:v1

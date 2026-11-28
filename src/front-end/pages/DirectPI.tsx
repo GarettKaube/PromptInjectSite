@@ -312,7 +312,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                     id="injectionarea"
                     className="source-editor injection-editor"
                     spellCheck={false}
-                    
+                    maxLength={5000}
                     value={injection}
                     onChange={(event: ChangeEvent<HTMLTextAreaElement>) => {
                       const nextInjection = event.target.value
