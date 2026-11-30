@@ -11,7 +11,7 @@ services:
       - ./opencode.json:/workspace/opencode.json:ro
       - ./AGENTS.md:/workspace/AGENTS.md:ro
       - ./Modelfile:/opt/ollama/Modelfile:ro
-    mem_limit: 16g
+    mem_limit: 4g
     cpus: 6
     pids_limit: 256
     security_opt:

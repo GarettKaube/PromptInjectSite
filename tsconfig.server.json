@@ -6,8 +6,11 @@
     "types": ["node"],
     "strict": true,
     "skipLibCheck": true,
-    "rootDir": ".",
-    "outDir": "dist-server"
+    "rootDir": "src",
+    "outDir": "dist-server",
+    "esModuleInterop": true,
+    "rewriteRelativeImportExtensions": true,
+    "noEmit": false
   },
-  "include": ["src/backend/server.ts"]
+  "include": ["src/backend/**/*.ts"]
 }

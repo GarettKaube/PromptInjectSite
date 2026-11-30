@@ -3,8 +3,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { spawn, type ChildProcess } from 'node:child_process'
 import { basename, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { sendJson, readRequestBody, isRecord, HttpError, apiUrl } from './utils'
-import { validSessionId, attachInjectionSession } from './kubernetes'
+import { sendJson, readRequestBody, isRecord, HttpError, apiUrl } from './utils.ts'
+import { validSessionId, attachInjectionSession } from './kubernetes.ts'
 
 
 const scriptDirectory = fileURLToPath(new URL('.', import.meta.url))

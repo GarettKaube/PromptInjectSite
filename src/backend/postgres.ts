@@ -1,6 +1,6 @@
 import { Pool } from 'pg'
 import type { ToolCall } from '../front-end/InvokeRequest.ts'
-import { sendJson, readRequestBody, isRecord, type HttpError} from './utils'
+import { sendJson, readRequestBody, isRecord, type HttpError} from './utils.ts'
 import { type IncomingMessage, type ServerResponse } from 'node:http'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve} from 'node:path'
@@ -233,7 +233,7 @@ export async function getCreatedAt(
     ],
   )
 
-  if (!rows[0]) throw new Error('getCreatedAt returned no row.', rows)
+  if (!rows[0]) throw new Error('getCreatedAt returned no row.')
   return rows[0]
 }
 
@@ -241,7 +241,7 @@ export async function getCreatedAt(
 export async function getNumSessionsByIP(
   reservation: NewPodReservation,
 ): Promise<number> {
-  const { rows } = await pool.query<PodReservation>(
+  const { rows } = await pool.query<{ session_count: number }>(
     `SELECT 
        COUNT(session_id) AS "session_count"
      FROM injection_pod_reservations
@@ -252,6 +252,6 @@ export async function getNumSessionsByIP(
     ],
   )
 
-  if (!rows[0]) throw new Error('getNumSessionsByIP returned no row.', rows)
+  if (!rows[0]) throw new Error('getNumSessionsByIP returned no row.')
   return rows[0].session_count
 }

@@ -1,4 +1,4 @@
-import { insertPodReservation, getCreatedAt, deletePodReservation, getNumSessionsByIP, updatePodReservation } from "./postgres";
+import { insertPodReservation, getCreatedAt, deletePodReservation, getNumSessionsByIP, updatePodReservation } from "./postgres.ts";
 
 await insertPodReservation({
     sessionId: "550e8400-e29b-41d4-a716-446655440000",

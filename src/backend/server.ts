@@ -5,11 +5,11 @@ import path, { basename, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 
-import { sendJson } from './utils'
+import { sendJson } from './utils.ts'
 import { startInjectionSession, endInjectionSession, 
-  heartbeatInjectionSession, sweepInjectionPods, cleanUpAllPods } from './kubernetes'
+  heartbeatInjectionSession, sweepInjectionPods, cleanUpAllPods } from './kubernetes.ts'
 
-import { invokeOpenCode,  getInjectionDirectory} from './opencode'
+import { invokeOpenCode,  getInjectionDirectory} from './opencode.ts'
 
 import { writeJSONtoDB } from './postgres.ts'
 
