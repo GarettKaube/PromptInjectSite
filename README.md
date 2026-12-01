@@ -19,7 +19,7 @@ This website serves as a platform for LLM prompt injection data gathering. Users
 4. Serve the model: `OLLAMA_GO_TEMPLATE=false ollama serve`
 
 ## Kubernetes 
-Please see [OpenCode-Kubernetes](opencode-ollama/README.md) setup.
+Please see [OpenCode-Kubernetes](opencode-ollama/README.md) for local setup.
 
 ## Front End (Local Development)
 For running the frontend locally:
@@ -35,19 +35,59 @@ For running the frontend locally:
 
 ## LightSail and Nginx Setup
 
-## Deployment
-Make sure to download SSH keys from the instance and rember their paths.
-1. Build and copy to the LightSail instance
-```
-npm ci 
-npx vite build
-
-scp -i "C:\path\to\LightsailKey.pem" -r .\dist\* username@YOUR_STATIC_IP:/tmp/site/
+1. SSH into the system and run:
+```bash
+sudo apt update
+sudo apt upgrade -y
+sudo apt install -y nginx git curl
 ```
 
-2. SSH into the LightSail instance and run:
+2. clone repo
+```
+mkdir -p ~/apps
+cd ~/apps
+
+git clone https://github.com/garettkaube/PromptInjectSite.git
+
+cd PromptInjectSite
+```
+
+3. Install dependenceies
+`npm ci`
+
+4. Configure .env and protect it
+`nano .env`
+`chmod 600 .env`
+
+5. Build the application
+`npm run build`
+
+6. Create nginx serving directory and copy built dist: 
 ```
 sudo mkdir -p /var/www/prompt-injection
-sudo cp -r /tmp/site/. /var/www/prompt-injection/
-sudo chown -R www-data:www-data /var/www/prompt-injection
+sudo cp -r dist/. /var/www/prompt-injection/
 ```
+
+7. Copy kubernetes config to ~/.kube/
+
+8. Install kubectl from https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/
+
+9. Configure nginx: `sudo nano /etc/nginx/sites-available/prompt-injection` with nginx config template in /nginx in the repo
+
+10. Enable the nginx configuration: 
+```bash
+sudo ln -s /etc/nginx/sites-available/prompt-injection \
+    /etc/nginx/sites-enabled/prompt-injection
+
+sudo rm -f /etc/nginx/sites-enabled/default
+
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+9. Run backend continuously with `sudo npm install -g pm2`
+start with `pm2 start npm --name prompt-injection-backend -- start`
+
+10. start SSH tunnel to local kubernetes host (for running kubernetes locally)
+
+

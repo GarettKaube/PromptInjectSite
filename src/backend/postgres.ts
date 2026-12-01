@@ -173,8 +173,9 @@ export async function insertPodReservation(
 
 export async function updatePodReservation(
   reservation: PodReservation,
-): Promise<PodReservation> {
+): Promise<PodReservation | void> {
   console.log("updatePodReservation:", reservation)
+
   const { rows } = await pool.query<PodReservation>(
     `UPDATE injection_pod_reservations
        SET status = $1,
@@ -200,7 +201,11 @@ export async function updatePodReservation(
     ],
   )
 
-  if (!rows[0]) throw new Error('Reservation update returned no row.')
+  if (!rows[0]) {
+    const sess_id = reservation.sessionId
+    console.warn(`Warning: failed to update session ${sess_id}`)
+    return
+  }
   return rows[0]
 }
 

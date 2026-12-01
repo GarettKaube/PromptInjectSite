@@ -423,13 +423,13 @@ export async function startInjectionSession(request: IncomingMessage, response: 
     const httpError = error as HttpError
     console.error(`Could not start injection session: ${httpError.message}`)
     console.error(error)
-    if (id && hashed_ip) {
+    if (id) {
       try { 
         await deleteInjectionSession(id) 
         
         await deletePodReservation({
           sessionId: id,
-          ownerIpHash: hashed_ip,
+          ownerIpHash: '',
         })
 
       } catch (cleanupError) {
