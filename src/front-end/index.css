@@ -1637,14 +1637,14 @@ a {
 .app-root[data-theme="light"] .panel {
   border: 1px solid #e3e7df;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.7);
   box-shadow: 0 5px 20px #0002;
 }
 
 
 .app-root[data-theme="light"] .mode_selection_panel {
   border: 1px solid #dedcf0;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.7);
   box-shadow: 0 5px 20px #0002;
 }
 
