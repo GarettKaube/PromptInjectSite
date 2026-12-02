@@ -10,6 +10,17 @@ import { Play, Info, RotateCcw, MessageCircleText, Check,
 import * as Select from "@radix-ui/react-select";
 import { sendPostgres } from '../SendPostgres.ts'
 import type { DirectPIDataRecord } from '../../backend/postgres.ts'
+import { GitHubButton } from "../components/githubbutton";
+import { ContactInfoPill } from '../components/contactpill.tsx'
+import { NavBar } from "../components/navbar.tsx";
+import { ParralaxPage } from "../components/paralaxPage.tsx";
+import { useRef } from "react";
+
+
+
+
+
+
 
 type Theme = 'light' | 'dark'
 
@@ -27,11 +38,13 @@ interface DirectTaskPair {
 type InjectionPosition = "top" | "middle" | "bottom";
 type InjectionPositionProp = {
   position: string;
-  setPosition: (position: string) => void;
+  prompt_len: number
+  setRandomPos: (position: number) => void
+  setPosition: (position: string) => void
   theme: Theme;
 }
 
-function InjectionPosition({ position, setPosition, theme }: InjectionPositionProp) {
+function InjectionPosition({ position, prompt_len, setRandomPos, setPosition, theme }: InjectionPositionProp) {
   
   return (
       <div className="w-64">
@@ -42,7 +55,12 @@ function InjectionPosition({ position, setPosition, theme }: InjectionPositionPr
           Select Position
         </label>
         <div>
-          <Select.Root value={position} onValueChange={setPosition}>
+          <Select.Root value={position} onValueChange={(value) => {
+              setPosition(value)
+              if (value === "random") {
+              setRandomPos(getRandomInt(0, prompt_len))
+            }
+          }}>
             <Select.Trigger
               aria-labelledby="position-label"
               className="position-select-box"
@@ -62,7 +80,8 @@ function InjectionPosition({ position, setPosition, theme }: InjectionPositionPr
                   {[
                     { value: "bottom", label: "Bottom" },
                     { value: "middle", label: "Middle" },
-                    { value: "top", label: "Top" }
+                    { value: "top", label: "Top" },
+                    { value: "random", label: "Random" }
                   ].map((item) => (
                     <Select.Item
                       key={item.value}
@@ -84,6 +103,11 @@ function InjectionPosition({ position, setPosition, theme }: InjectionPositionPr
   )
 }
 
+function getRandomInt(min: number, max: number): number {
+    const minCeiled = Math.ceil(min);
+    const maxFloored = Math.floor(max);
+    return Math.floor(Math.random() * (maxFloored - minCeiled + 1)) + minCeiled;
+}
 
 
 export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
@@ -98,24 +122,45 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
   const [isRunning, setIsRunning] = useState(false)
   const [runningSyb, setrunningSyb] = useState(<Sparkle size={18}/>)
 
-  const [position, setPosition] = useState("bottom");
+  const [position, setPosition] = useState("bottom")
+
+  const [random_position, setRandomPosition] = useState(0)
+
+  const [split, setSplit] = useState([''])
+  const [prompt_len, setPromptLen] = useState(0)
+  
+  
 
   const [completeprompt, setCompletePrompt] = useState(prompt)
 
+
+  function randomPosition(): void {
+      const split = prompt.split(' ')
+      const prompt_len = split.length
+      setRandomPosition(getRandomInt(0, prompt_len))
+  }
+
   useEffect(() => {
     let active = true
+    
     async function loadTaskPairs() {
       try {
         const response = await fetch('/direct-prompts/index.json')
+        
         if (!response.ok) throw new Error('Direct task library could not be loaded')
         const entries = await response.json() as DirectTaskPair[]
         if (!entries.length) throw new Error('Direct task library is empty')
         const randomPair = entries[Math.floor(Math.random() * entries.length)]
+        
         if (active) {
           setTaskPairs(entries)
           setSelectedPair(randomPair)
           setCompletePrompt(randomPair.givenInput)
           setPrompt(randomPair.givenInput)
+          setSplit(randomPair.givenInput.split(' '))
+          const prompt_len_ = randomPair.givenInput.split(' ').length
+          setPromptLen(prompt_len_)
+          setRandomPosition(getRandomInt(0, prompt_len_))
         }
       } catch (requestError) {
         if (active) {
@@ -127,6 +172,28 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
     void loadTaskPairs()
     return () => { active = false }
   }, [])
+
+  const background = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+        const handleScroll = () => {
+            if (background.current) {
+                background.current.style.transform =
+                    `translateY(${window.scrollY * 0.5}px)`;
+            }
+        };
+
+        window.addEventListener("scroll", handleScroll, {
+            passive: true
+        });
+
+        handleScroll();
+
+        return () => {
+            window.removeEventListener("scroll", handleScroll);
+        };
+    }, []);
+
+
 
   async function runModel(complete_prompt: string): Promise<InvokeResponse | undefined > {
     if (!injectionSession.id || !injectionSession.ready) {
@@ -162,6 +229,10 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
         setError(error instanceof Error ? error.message : 'Failed to place in DB.')
       }
   }
+
+  
+
+  
 
 
   async function sendtoDB(prompt_to_run: string, result: InvokeResponse) {
@@ -213,6 +284,9 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
     setInjection("")
   }
 
+
+  
+
   function concatInjTextPrompt(inj: string, placement = position) {
     
     let res = ''
@@ -226,6 +300,10 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
       const lines = prompt.split('\n')
       const midpoint = Math.ceil(lines.length / 2)
       res = [...lines.slice(0, midpoint), inj, ...lines.slice(midpoint)].join('\n')
+    }
+
+    if (placement == "random") {
+      res = split.toSpliced(random_position, 0, inj).join(" ")
     }
     return res
   }
@@ -243,21 +321,8 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
   const injectionLineCount = injection.split('\n').length
 
   return (
-    <div className="app-root direct-page min-h-screen bg-[#10131b] text-[#eef0f6]" data-theme={theme} id="top">
-      <div className="site-shell mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-[38px]">
-        <header className="topbar">
-          <nav className="main-nav" aria-label="Main navigation">
-            <Link to="/">Home</Link>
-            <Link className="active" to="/direct">Direct injection</Link>
-            <Link to="/contact">Contact</Link>
-          </nav>
-          <div className="topbar-right">
-            <button className="theme-toggle" onClick={() => onToggleTheme(theme === 'light' ? 'dark' : 'light')} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`} title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}>
-              {theme === 'light' ? (<> <Moon size={14}/></>) : (<> <Sun size={14} color='#fff700'/></>)}
-            </button>
-          </div>
-        </header>
-
+    <ParralaxPage theme={theme} background={background}>
+        <NavBar theme={theme} onToggleTheme={onToggleTheme}/>
         <section className="intro">
           <div>
             <h1>Direct Prompt Injection</h1>
@@ -323,9 +388,26 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                   />
                   </div>
                 </div>
-                <InjectionPosition theme={theme} position={position} setPosition={changePosition}/>
+                  <InjectionPosition 
+                    theme={theme} position={position} prompt_len = {prompt_len} 
+                    setRandomPos={setRandomPosition} 
+                    setPosition={changePosition}
+                  />
                 </div>
               </section>
+              <p className="min-w-100 max-w-200 border-l-4 border-red-600
+                            bg-[#e7909b] px-3 py-2 text-white font-sans
+                            flex items-center gap-3">
+
+                  <strong className="text-xl leading-6 shrink-0">
+                      CRITICAL
+                  </strong>
+
+                  <span className="text-sm leading-6">
+                      Do not submit any private or sensitive information
+                      when submitting a prompt!
+                  </span>
+              </p>
               <div className="editor-footer"><span>{previewLineCount} LINES</span><span>{completeprompt.length} CHARS</span></div>
               <div className="editor-actions">
                 <button className="reset-button" onClick={resetPrompt} disabled={!selectedPair}><RotateCcw size={14}/> Reset input</button>
@@ -372,7 +454,6 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
           </div>
         </main>
         
-      </div>
-    </div>
+      </ParralaxPage>
   )
 }

@@ -111,6 +111,10 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
     void writeJSONtoDB(request, response)
     return
   }
+  if (pathname === "/api/getmodelcontainername") {
+    void getModelContainerName(request, response)
+    return
+  }
     
   if (pathname.startsWith('/api/')) return sendJson(response, 404, { error: 'API route not found.' })
   serveBuiltApp(request, response)

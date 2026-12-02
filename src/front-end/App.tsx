@@ -12,6 +12,10 @@ function App() {
 
   useEffect(() => {
     window.localStorage.setItem('prompt-injection-theme', theme)
+    document.documentElement.classList.toggle(
+            "dark",
+            theme === "dark"
+        )
   }, [theme])
 
   return (
