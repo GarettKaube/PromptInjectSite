@@ -178,7 +178,7 @@ a {
 }
 
 .intro-subtitle {
-  color: #858d9e;
+  color: #ebeef6;
   margin: 10px 0 0;
   font-size: 14px;
 }
@@ -1255,10 +1255,6 @@ a {
   color: #4f5a50;
 }
 
-.app-root[data-theme="light"] .intro-subtitle {
-  color: #6c766d;
-}
-
 .app-root[data-theme="light"] .sandbox-status {
   color: #68746a;
 }
@@ -1676,11 +1672,11 @@ a {
 }
 
 .app-root[data-theme="light"] .intro h1 {
-  color: #25342b;
+  color: #edf3ef;
 }
 
 .app-root[data-theme="light"] .intro-subtitle {
-  color: #788278;
+  color: #e8f0e8;
 }
 
 .app-root[data-theme="light"] .sandbox-status {
@@ -1698,13 +1694,13 @@ a {
 .app-root[data-theme="light"] .panel {
   border: 1px solid #e3e7df;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.4);
   box-shadow: 0 5px 20px #0002;
 }
 
 .app-root[data-theme="light"] .mode_selection_panel {
   border: 1px solid #dedcf0;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.4);
   box-shadow: 0 5px 20px #0002;
 }
 
@@ -2136,6 +2132,7 @@ a {
 
 .app-root[data-theme="dark"] .run-button {
   border-radius: 999px;
+  font-weight: 600;
   background:
     linear-gradient(
       100deg,
@@ -2145,7 +2142,7 @@ a {
     ),
     linear-gradient(100deg, #3f66d4 0%, #6256d7 52%, #984ed1 100%);
   color: #fff;
-  padding: 12px 17px;
+
   transition:
     transform 0.15s,
     filter 0.15s;

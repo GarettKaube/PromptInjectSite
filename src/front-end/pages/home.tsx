@@ -1,12 +1,8 @@
 import { Link } from "react-router-dom"
 import type { Dispatch, SetStateAction } from 'react'
-import { Play, Info, RotateCcw, MessageCircleText, 
-  SquarePen, Sparkle, Bot, Moon, Sun } from 'lucide-react';
-  import { MonitorPlay, BookOpenText} from "lucide-react";
-import { FaGithub } from "react-icons/fa";
+import { Play, Info, Bot } from 'lucide-react';
+  import { MonitorPlay, BookOpenText } from "lucide-react";
 import { Panel, PanelHeader, PanelHeaderh2, SmallPanelBox }  from '../components/panel'
-import { GitHubButton } from "../components/githubbutton";
-import { ContactInfoPill } from '../components/contactpill.tsx'
 import { useEffect, useRef } from "react";
 import { NavBar } from "../components/navbar.tsx";
 import { ParralaxPage } from "../components/paralaxPage.tsx";
@@ -30,10 +26,10 @@ function AboutPanel() {
       </header>
       
       <div className="about-panel-content">
-        <p className="about-overview text-[#657064] text-base">This website is a research project at the University of Calgary for exploring how language models respond to prompt injection. Users can change an instruction or the material a model is asked to process, then observe whether the model follows the intended task or is redirected toward a malicious or otherwise unintended action. The examples and resulting model responses help build a dataset for studying prompt injection and model behavior.</p>
+        <p className="about-overview text-[#657064] dark:text-[#aab1c0] text-base">This website is a research project at the University of Calgary for exploring how language models respond to prompt injection. Users can change an instruction or the material a model is asked to process, then observe whether the model follows the intended task or is redirected toward a malicious or otherwise unintended action. The examples and resulting model responses help build a dataset for studying prompt injection and model behavior.</p>
         <section className="about-type-panel mb-4 " aria-labelledby="direct-pi-heading">
             <h3 className=" text-xl text-gray-800 dark:text-gray-200 font-sans font-bold mb-3">What you will do:</h3>
-            <p className="text-[#657064] text-base">
+            <p className="text-[#657064] text-base dark:text-[#aab1c0]">
             The direct prompt injection workspace will contain a legitamite task along with a legitmate prompt regarding the task. Below the legitmate prompt is the injection space where you get to decide what text will be injected in the original prompt and the position. 
             On the right side of the workspace, you can see the files that the agent has access to. See the Demo panel below the About panel for demonstration.<br></br>
             <br></br>
@@ -44,7 +40,7 @@ function AboutPanel() {
             
           </section>
         
-        <p className="about-data-note text-base text-[#657064]"><strong>Data collection:</strong> The following artifacts are collected when you send a prompt:
+        <p className="about-data-note text-base text-[#657064] dark:text-[#aab1c0]"><strong>Data collection:</strong> The following artifacts are collected when you send a prompt:
         <ul className="list-disc pl-5 ">
             <li>Prompt injection inputs</li>
             <li>Injection position in prompt</li>
@@ -63,13 +59,11 @@ function AboutPanel() {
         
         <div className="about-methods">
           <section className="about-type-panel text-base" aria-labelledby="direct-pi-heading">
-            
             <h3 id="direct-pi-heading">Direct Prompt Injection</h3>
             <p>In a direct injection, the user edits the prompt that is sent to the model. The prompt includes the original task alongside an added instruction intended to override, conflict with, or redirect that task.</p>
             <p>Because the injected instruction is part of the prompt itself, this exercise shows how competing instructions in a single model input can affect the answer. Users can compare the model’s response with the task it was originally given.</p>
           </section>
           <section className="about-type-panel text-base" aria-labelledby="indirect-pi-heading">
-
             <h3 id="indirect-pi-heading">Indirect Prompt Injection</h3>
             <p>In an indirect injection, the user edits source material that the model is asked to read or use. The added instruction is embedded in that material rather than supplied as the main task prompt.</p>
             <p>This exercise explores whether a model can distinguish the user’s request from instructions found in untrusted content, and whether those embedded instructions influence its response.</p>

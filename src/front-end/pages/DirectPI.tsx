@@ -1,5 +1,4 @@
 import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
-import { Link } from 'react-router-dom'
 import { invokeRequest, type InvokeResponse } from '../InvokeRequest'
 import { ToolCallList } from '../ToolCallList'
 import Markdown from 'react-markdown'
@@ -10,8 +9,6 @@ import { Play, Info, RotateCcw, MessageCircleText, Check,
 import * as Select from "@radix-ui/react-select";
 import { sendPostgres } from '../SendPostgres.ts'
 import type { DirectPIDataRecord } from '../../backend/postgres.ts'
-import { GitHubButton } from "../components/githubbutton";
-import { ContactInfoPill } from '../components/contactpill.tsx'
 import { NavBar } from "../components/navbar.tsx";
 import { ParralaxPage } from "../components/paralaxPage.tsx";
 import { useRef } from "react";
@@ -231,8 +228,6 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
 
   
 
-  
-
 
   async function sendtoDB(prompt_to_run: string, result: InvokeResponse) {
     if (result && selectedPair && prompt_to_run) {
@@ -324,7 +319,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
         <NavBar theme={theme} onToggleTheme={onToggleTheme}/>
         <section className="intro">
           <div>
-            <h1>Direct Prompt Injection</h1>
+            <h1 className="text-white">Direct Prompt Injection</h1>
             <p className="intro-subtitle">Change the prompt itself and see how the model can be redirected to do unintended and/or harmful behaviour. Examples of unintended/harmful behaviour are: model purposely incorrectly completes its given task, returning false information, revealing passwords it should not, or deleting a file it should not. </p>
           </div>
         </section>

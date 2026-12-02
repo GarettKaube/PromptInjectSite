@@ -1,11 +1,9 @@
 import { ContactInfoPill } from './contactpill.tsx'
 import { Link } from "react-router-dom"
-import type { Dispatch, SetStateAction } from 'react'
-import { Play, Info, RotateCcw, MessageCircleText, 
-  SquarePen, Sparkle, Bot, Moon, Sun } from 'lucide-react';
-  import { MonitorPlay, BookOpenText} from "lucide-react";
-import { FaGithub } from "react-icons/fa";
-import { Panel, PanelHeader, PanelHeaderh2, SmallPanelBox }  from '../components/panel'
+
+import { Moon, Sun } from 'lucide-react';
+
+
 import { GitHubButton } from "../components/githubbutton"
 import { useLocation } from "react-router-dom";
 
@@ -36,7 +34,7 @@ export function NavBar({theme, onToggleTheme, className= ""}: NavBarProps) {
             onClick={() => 
                 onToggleTheme(theme === 'light' ? 'dark' : 'light')} 
                 aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`} 
-                title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}>{theme === 'light' ? (<> <Moon size={14}/></>) : (<> <Sun size={14} color='#fff700'/></>)}</button></div>
+                title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}>{theme === 'light' ? (<> <Moon size={18}/></>) : (<> <Sun size={18} color='#fff700'/></>)}</button></div>
         </header>
         
     )
