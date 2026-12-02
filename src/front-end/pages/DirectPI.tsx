@@ -15,10 +15,7 @@ import { ContactInfoPill } from '../components/contactpill.tsx'
 import { NavBar } from "../components/navbar.tsx";
 import { ParralaxPage } from "../components/paralaxPage.tsx";
 import { useRef } from "react";
-
-
-
-
+import { invokeGetModelImageName } from '../invokeGetModelImageName.ts'
 
 
 
@@ -128,6 +125,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
 
   const [split, setSplit] = useState([''])
   const [prompt_len, setPromptLen] = useState(0)
+  const [image, setImage] = useState("")
   
   
 
@@ -161,6 +159,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
           const prompt_len_ = randomPair.givenInput.split(' ').length
           setPromptLen(prompt_len_)
           setRandomPosition(getRandomInt(0, prompt_len_))
+          setImage(await invokeGetModelImageName())
         }
       } catch (requestError) {
         if (active) {
@@ -248,7 +247,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
 
         inj_position_str: [position],
 
-        model: "qwen3:8b",
+        model: image,
         model_output: result.text,
         model_tool_calls: result.toolCalls
       };

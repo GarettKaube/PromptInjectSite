@@ -1,5 +1,6 @@
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { getModelImageName } from './getModelImageName.ts'
 
 import path, { basename, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -111,8 +112,8 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
     void writeJSONtoDB(request, response)
     return
   }
-  if (pathname === "/api/getmodelcontainername") {
-    void getModelContainerName(request, response)
+  if (pathname === "/api/getmodelimagename") {
+    void getModelImageName(request, response)
     return
   }
     

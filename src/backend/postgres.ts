@@ -41,7 +41,7 @@ export type DirectPIDataRecord = {
     // Must keep track of where the injected text is placed
     inj_position_str: string[],
 
-    model: string, // Which model was prompted
+    model: string, // Which docker image/model
     model_output?: string,
     model_tool_calls?: ToolCall[]
 }

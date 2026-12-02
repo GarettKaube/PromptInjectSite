@@ -17,5 +17,6 @@ export async function invokeRequest(prompt, injectionId) {
     if (typeof payload.text !== 'string' || typeof payload.sessionId !== 'string' || !Array.isArray(payload.toolCalls)) {
         throw new Error('The OpenCode server returned an unexpected response.');
     }
+    
     return { text: payload.text, sessionId: payload.sessionId, toolCalls: payload.toolCalls };
 }

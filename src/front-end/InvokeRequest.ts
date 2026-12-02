@@ -24,7 +24,7 @@ export async function invokeRequest(prompt: string, injectionId: string): Promis
       body: JSON.stringify({ prompt, injectionId }),
     })
   } catch {
-    throw new Error('The app API is unreachable. Start the app with `npm run dev` so the API server and frontend both run.')
+    throw new Error('The app API is unreachable.')
   }
 
   const payload = await response.json().catch(() => ({})) as Partial<InvokeResponse> & { error?: string }
