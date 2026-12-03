@@ -46,12 +46,13 @@ function ModeButton({path, text, subtext, disabled=false, className}: { path: st
 
 export function Intro() {
     return (
-        <div className="mb-10">
+        <div className="mb-10 min-h-[calc(100dvh-56px)]
+             items-center justify-center grid">
             
             <section className="w-full mx-auto mt-10 mb-1 bg-white/00 backdrop-blur-[13px] 
-                rounded-[10px] py-6 gap-5
+                rounded-[10px] py-6 gap-5 
                 overflow-hidden flex justify-center items-center">
-                    <h1 className="py-2 bg-linear-to-b from-[#b9e2e9] to-white bg-clip-text text-transparent text-8xl"> Test Your Prompt Injection Skills Against a Real AI Agent.</h1>
+                    <h1 className="py-2 bg-linear-to-b from-[#b9e2e9] to-white bg-clip-text text-transparent text-8xl text-"> Test Your Prompt Injection Skills Against a Real AI Agent.</h1>
                     <Panel className="min-w-100 min-h-100 rounded-[20px] shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/60 dark:border-gray-50/30">
                         <PanelHeader className="items-center align-middle flex justify-center border-[#34334d]/0 dark:border-white/0">
                             <SmallPanelBox><Bot size={40} color={"white"}/></SmallPanelBox>

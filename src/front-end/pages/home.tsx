@@ -17,7 +17,7 @@ interface HomeProps {
 
 function AboutPanel() {
   return (
-    <section className="about-panel panel" aria-labelledby="about-heading" id='about'>
+    <section className="about-panel panel scroll-mt-17" aria-labelledby="about-heading" id='about'>
       <header className="about-panel-header">
         <div className="bg-[linear-gradient(100deg,#7295f0_0%,#8a7bec_52%,#b07be5_100%)] p-3 rounded-xl">
                     <BookOpenText size={26} color="white"/>
@@ -104,7 +104,7 @@ function AboutPanel() {
 function DemoPanel() {
   return (
 
-    <Panel id="demo">
+    <Panel id="demo" className="scroll-mt-17">
             <PanelHeader>
 
                 <div className="bg-[linear-gradient(100deg,#7295f0_0%,#8a7bec_52%,#b07be5_100%)] p-3 rounded-xl ">
