@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { sendJson, readRequestBody, isRecord, HttpError, NewPodReservation, apiUrl } from './utils.ts'
 import { createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
-import { image } from '../../current-docker-image.json'
+import config  from '../current-docker-image.json' with { type: "json" }
 
 
 export async function getModelImageName(request: IncomingMessage, response: ServerResponse) {
@@ -15,5 +15,6 @@ export async function getModelImageName(request: IncomingMessage, response: Serv
         response.setHeader('Allow', 'GET')
         return sendJson(response, 405, { error: 'Use GET to get the model image name.' })
     }
+    const { image } = config
     return sendJson(response, 200, { image })
 }

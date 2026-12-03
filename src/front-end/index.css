@@ -846,15 +846,8 @@ a {
   justify-content: center;
   box-sizing: border-box;
   width: 100%;
-  border: 0;
-  background:
-    linear-gradient(
-      100deg,
-      rgba(255, 255, 255, 0.2) 0%,
-      rgba(255, 255, 255, 0) 48%,
-      rgba(255, 255, 255, 0.12) 100%
-    ),
-    linear-gradient(100deg, #2f63eb 0%, #6148e8 52%, #b23fd8 100%);
+  
+  background: rgb(63, 37, 37);
   color: #fff;
   border-radius: 999px;
   padding: 16px 20px;
@@ -1887,17 +1880,10 @@ a {
 }
 
 .app-root[data-theme="light"] .large-nav-button {
-  background:
-    linear-gradient(
-      100deg,
-      rgba(255, 255, 255, 0.2) 0%,
-      rgba(255, 255, 255, 0) 48%,
-      rgba(255, 255, 255, 0.12) 100%
-    ),
-    linear-gradient(100deg, #2f63eb 0%, #6148e8 52%, #b23fd8 100%);
-  border: 0;
-  color: #fff;
-
+  
+  border: 0px solid black;
+  color: #000000;
+  background: rgba(255, 255, 255);
   transition:
     transform 0.15s,
     filter 0.15s;

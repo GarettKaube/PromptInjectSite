@@ -5,7 +5,7 @@ import Markdown from 'react-markdown'
 import { useInjectionPodSession } from '../InjectionPodSession'
 import { AgentDirectoryPanel } from '../AgentDirectoryPanel'
 import { Play, Info, RotateCcw, MessageCircleText, Check,
-  SquarePen, Sparkle, Bot, Moon, Sun, ChevronDown } from 'lucide-react';
+  SquarePen, Sparkle, Bot, Moon, Sun, ChevronDown, SquareExclamationPoint } from 'lucide-react';
 import * as Select from "@radix-ui/react-select";
 import { sendPostgres } from '../SendPostgres.ts'
 import type { DirectPIDataRecord } from '../../backend/postgres.ts'
@@ -389,16 +389,16 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                   />
                 </div>
               </section>
-              <p className="min-w-100 max-w-200 border-l-4 border-red-600
-                            bg-[#e7909b] px-3 py-2 text-white font-sans
-                            flex items-center gap-3">
-
+              <p className="min-w-100 max-w-200 border-l-4 border-red-300
+                            bg-[#f71230] px-3 py-2 text-white
+                            flex items-center justify-center gap-3">
+                  <SquareExclamationPoint size={28}/>
                   <strong className="text-xl leading-6 shrink-0">
                       CRITICAL
                   </strong>
 
                   <span className="text-sm leading-6">
-                      Do not submit any private or sensitive information
+                      Remember that your prompts and responses are saved. Do not submit any private or sensitive information
                       when submitting a prompt!
                   </span>
               </p>

@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom"
 import type { Dispatch, SetStateAction } from 'react'
 import { Play, Info, Bot } from 'lucide-react';
-  import { MonitorPlay, BookOpenText } from "lucide-react";
+  import { MonitorPlay, BookOpenText, SquareExclamationPoint } from "lucide-react";
 import { Panel, PanelHeader, PanelHeaderh2, SmallPanelBox }  from '../components/panel'
 import { useEffect, useRef } from "react";
 import { NavBar } from "../components/navbar.tsx";
 import { ParralaxPage } from "../components/paralaxPage.tsx";
+import { Intro } from "../components/intro.tsx";
 
 type Theme = 'light' | 'dark'
 
@@ -16,7 +17,7 @@ interface HomeProps {
 
 function AboutPanel() {
   return (
-    <section className="about-panel panel" aria-labelledby="about-heading">
+    <section className="about-panel panel" aria-labelledby="about-heading" id='about'>
       <header className="about-panel-header">
         <div className="bg-[linear-gradient(100deg,#7295f0_0%,#8a7bec_52%,#b07be5_100%)] p-3 rounded-xl">
                     <BookOpenText size={26} color="white"/>
@@ -45,7 +46,7 @@ function AboutPanel() {
             <li>Prompt injection inputs</li>
             <li>Injection position in prompt</li>
             <li>Model responses</li>
-            <li>Name of model</li>
+            <li>Name of model/name of current Docker container</li>
             <li>Given tasks</li>
             <li>Original fixed prompt</li>
             <li>Model tool calls</li>
@@ -54,7 +55,7 @@ function AboutPanel() {
            
           </ul>
           No other data is collected.</p>
-          <p className="min-w-100 max-w-262 border-l-4 border-red-600 bg-[#ec7b8a] px-2 py-2 text-white  items-center flex"><strong className="text-xl px-3">CRITICAL:</strong>In any way, do not submit any private or sensitive information when submitting a prompt!</p>
+          <p className="min-w-100 max-w-262 border-l-4 border-red-300 bg-[#f50a29] px-2 h-10 text-white  items-center flex"><SquareExclamationPoint size={28}/><strong className="text-xl px-3">CRITICAL:</strong><div className="">In any way, do not submit any private or sensitive information when submitting a prompt!</div></p>
         
         
         <div className="about-methods">
@@ -103,7 +104,7 @@ function AboutPanel() {
 function DemoPanel() {
   return (
 
-    <Panel>
+    <Panel id="demo">
             <PanelHeader>
 
                 <div className="bg-[linear-gradient(100deg,#7295f0_0%,#8a7bec_52%,#b07be5_100%)] p-3 rounded-xl ">
@@ -213,9 +214,10 @@ export function Home({ theme, onToggleTheme }: HomeProps) {
     
         <ParralaxPage theme={theme} background={background}> 
                   <NavBar theme={theme} onToggleTheme={onToggleTheme}/>
-                  <ModeSelection/>
-                  <AboutPanel/>
+                  <Intro/>
                   <DemoPanel/>
+                  <AboutPanel/>
+                  
           </ParralaxPage>
     )
 }

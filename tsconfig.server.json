@@ -10,6 +10,7 @@
     "outDir": "dist-server",
     "esModuleInterop": true,
     "rewriteRelativeImportExtensions": true,
+    "resolveJsonModule": true,
     "noEmit": false
   },
   "include": ["src/backend/**/*.ts" , "current-docker-image.json"]
