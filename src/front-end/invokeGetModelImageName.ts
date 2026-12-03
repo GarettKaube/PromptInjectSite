@@ -3,7 +3,7 @@
 export async function invokeGetModelImageName(): Promise<string> {
     let response: Response
     try {
-        response = await fetch('http://IP:3001/api/getmodelimagename', {
+        response = await fetch('/api/getmodelimagename', {
             method: 'GET',
             headers: { 'Content-Type': 'application/json' },
         })
