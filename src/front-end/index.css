@@ -74,7 +74,7 @@ a {
   left: 50%;
   width: 100vw;
   transform: translateX(-50%);
-  background: rgba(16, 19, 27, 0.7);
+  background: rgba(16, 19, 27, 0.3);
   border-bottom: 1px solid #535970;
   content: "";
 }
@@ -224,6 +224,7 @@ a {
   overflow: hidden;
   min-width: 0;
   margin-bottom: 18px;
+  backdrop-filter: blur(20px);
 }
 
 .panel-header {
@@ -306,7 +307,7 @@ a {
   margin-top: 12px;
   font-size: 11px;
   line-height: 1.5;
-  color: #9199a9;
+  color: #d8dadf;
   align-items: center;
 }
 
@@ -708,7 +709,7 @@ a {
 
 .app-root[data-theme="light"] .about-context-panel p,
 .app-root[data-theme="light"] .about-context-panel li {
-  color: #657064;
+  color: #3e463d;
 }
 
 .about-methods {
@@ -849,7 +850,7 @@ a {
   
   background: rgb(63, 37, 37);
   color: #fff;
-  border-radius: 999px;
+  border-radius: 20px;
   padding: 16px 20px;
   font:
     700 18px "DM Sans",
@@ -1222,7 +1223,7 @@ a {
 }
 
 .app-root[data-theme="light"] .topbar {
-  border-color: #dce2d8;
+  border-color: rgb(220, 226, 216);
 }
 
 .app-root[data-theme="light"] .topbar::before {
@@ -1313,7 +1314,7 @@ a {
 }
 
 .app-root[data-theme="light"] .hint {
-  color: #707b71;
+  color: #555e56;
 }
 
 .app-root[data-theme="light"] .rule {
@@ -1604,7 +1605,7 @@ a {
 }
 
 .app-root[data-theme="light"] .topbar::before {
-  background: rgba(247, 247, 248, 0.7);
+  background: rgba(247, 247, 248, 0.3);
   border-color: #e4e8df;
 }
 
@@ -1685,9 +1686,9 @@ a {
 }
 
 .app-root[data-theme="light"] .panel {
-  border: 1px solid #e3e7df;
+  border: 1px solid rgba(227, 231, 223, 0.3);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.1);
   box-shadow: 0 5px 20px #0002;
 }
 
@@ -1764,9 +1765,7 @@ a {
   color: #2f3d32;
 }
 
-.app-root[data-theme="light"] .hint {
-  color: #7c877c;
-}
+
 
 .app-root[data-theme="light"] .hint-icon {
   color: #8da6bc;
@@ -2039,14 +2038,14 @@ a {
 
 .app-root[data-theme="dark"] .panel {
   border-radius: 16px;
-  border-color: #333938;
-  background: rgba(32, 36, 36, 0.5);
+  border-color: rgba(51, 57, 56, 0.3);
+  background: rgba(32, 36, 36, 0.3);
   box-shadow: 0 5px 20px #0002;
 }
 
 .app-root[data-theme="dark"] .mode_selection_panel {
   border-color: #383751;
-  background: rgba(32, 36, 36, 0.5);
+  background: rgba(32, 36, 36, 0.3);
   box-shadow: 0 5px 20px #0002;
 }
 
@@ -2253,7 +2252,7 @@ a {
 
 .contact-panel .panel-content > p {
   margin: 0 0 16px;
-  color: #aab1c0;
+  color: #d4d9e4;
   font-size: 13px;
   line-height: 1.65;
 }
@@ -2890,8 +2889,13 @@ button.agent-directory-entry:hover {
 
 .agent-directory-open {
   margin-left: auto;
-  color: #8f98aa;
+  color: black;
   font-size: 10px;
+}
+.app-root[data-theme="dark"] .agent-directory-open {
+  
+  color: white;
+
 }
 
 .agent-directory-file {
@@ -2904,9 +2908,12 @@ button.agent-directory-entry:hover {
   font-size: 12px;
 }
 
-.app-root[data-theme="light"] .agent-directory-caption,
+.app-root[data-theme="light"] .agent-directory-caption{
+  color: #343b4e
+}
+
 .app-root[data-theme="light"] .agent-directory-message {
-  color: #68746a;
+  color: #343b4e;
 }
 
 .app-root[data-theme="light"] .agent-directory-refresh {
@@ -2924,7 +2931,7 @@ button.agent-directory-entry:hover {
 }
 
 .app-root[data-theme="light"] .agent-directory-entry {
-  color: #39443a;
+  color: black;
 }
 
 .app-root[data-theme="light"] button.agent-directory-entry:hover {
@@ -2933,7 +2940,7 @@ button.agent-directory-entry:hover {
 }
 
 .app-root[data-theme="light"] .agent-directory-file {
-  color: #657064;
+  color: black;
 }
 
 .app-root[data-theme="light"] .agent-directory-error {

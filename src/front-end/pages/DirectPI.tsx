@@ -84,12 +84,12 @@ function DataCollectionNotice({ open, setOpen }: {open: boolean, setOpen: (posit
 function InjectionPosition({ position, prompt_len, setRandomPos, setPosition, theme }: InjectionPositionProp) {
   
   return (
-      <div className="w-64">
+      <div className="w-64 mt-2">
         <label
           id="position-label"
           className="position-select-label"
         >
-          Select Position
+          Select Position:
         </label>
         <div>
           <Select.Root value={position} onValueChange={(value) => {
@@ -400,7 +400,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                   aria-label="Editable direct model prompt"
                 />
               </div>
-              <section className="panel direct-input-panel">
+              <section className="panel direct-input-panel mt-4">
                 <header className="panel-header">
                   <h2><span className="step-number blue"><SquarePen size={18}/></span>Your injection</h2>
                 </header>

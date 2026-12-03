@@ -27,7 +27,7 @@ export function AgentDirectoryPanel({ sessionId, ready }: AgentDirectoryPanelPro
   const [loading, setLoading] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
 
-  const filecolor: string = '#7573f2';
+  const filecolor: string = 'rgb(46, 183, 232)';
 
   useEffect(() => {
     setRelativePath('')

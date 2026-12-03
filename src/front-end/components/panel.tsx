@@ -11,11 +11,11 @@ export function Panel({ children, className='', id }: PanelProps) {
     return (
         <section className={twMerge(
                 `w-full mx-auto mt-2 mb-2
-                bg-white/50 backdrop-blur-[13px]
-                rounded-[10px] border border-gray-200
-                dark:border-[#333938]
+                bg-white/10 backdrop-blur-[13px]
+                rounded-[10px] border border-gray-200/30
+                dark:border-[#333938]/30
                 shadow-[0_0_50px_10px_rgba(0,0,0,0.15)]
-                overflow-hidden dark:bg-[rgba(32,36,36)]/50`,
+                overflow-hidden dark:bg-[rgba(32,36,36)]/50 backdrop-blur-md`,
                 className
             )}
             
