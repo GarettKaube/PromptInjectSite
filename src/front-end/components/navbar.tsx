@@ -24,7 +24,7 @@ export function NavBar({theme, onToggleTheme, className= ""}: NavBarProps) {
         <header className="topbar sticky top-0 z-50">
             
             <nav className="main-nav justify-center items-center " aria-label="Main navigation">
-            <h1 className="text-white font-extrabold text-xl font-['Sora'] mr-6 border px-1">Rogue-Agent</h1>
+            <h1 className="text-white font-extrabold text-xl font-['Sora'] mr-6 border px-1">PISandbox</h1>
             {location.pathname == "/" ?  (<><Link className="active" to="/">Home</Link>
                 <Link to="/direct">Direct injection</Link></>):
                 (<><Link  to="/">Home</Link>

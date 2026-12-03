@@ -155,7 +155,7 @@ a {
 }
 
 .intro {
-  padding: 33px 0 25px;
+  padding: 33px 0 15px;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
@@ -1883,7 +1883,7 @@ a {
   
   border: 0px solid black;
   color: #000000;
-  background: rgba(255, 255, 255);
+  background: rgb(221, 210, 210);
   transition:
     transform 0.15s,
     filter 0.15s;

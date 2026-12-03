@@ -13,7 +13,7 @@ export function ContactInfoPill({className:string = ""}) {
             }, 2000)
             
             }}>
-            {!copied ? <p className="text-white font-sans  flex items-center justify-center gap-1 text-xs">Contact:  <p className="text-xs">garett.kaube@ucalgary.ca</p></p> : 
+            {!copied ? <p className="text-white   flex items-center justify-center gap-1 text-xs">Contact:  <p className="text-xs">garett.kaube@ucalgary.ca</p></p> : 
                 <p className="text-white font-sans flex items-center justify-center gap-2 text-xs">Email has been Copied!</p>
             }
             

@@ -16,7 +16,8 @@ export async function invokeGetModelImageName(): Promise<string> {
     if (!response.ok) {
         throw new Error(payload.error || `getmodelimagename request failed (${response.status})`) 
     }
-    if (payload.image !== 'string') {
+    if (typeof payload.image !== 'string') {
+        console.log(payload.image)
         throw new Error("API returned image name is not a string") 
     }
     return payload.image

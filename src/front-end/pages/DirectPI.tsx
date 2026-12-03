@@ -5,7 +5,7 @@ import Markdown from 'react-markdown'
 import { useInjectionPodSession } from '../InjectionPodSession'
 import { AgentDirectoryPanel } from '../AgentDirectoryPanel'
 import { Play, Info, RotateCcw, MessageCircleText, Check,
-  SquarePen, Sparkle, Bot, Moon, Sun, ChevronDown, SquareExclamationPoint } from 'lucide-react';
+  SquarePen, Sparkle, Bot, Moon, Sun, ChevronDown, SquareExclamationPoint, ChevronUp } from 'lucide-react';
 import * as Select from "@radix-ui/react-select";
 import { sendPostgres } from '../SendPostgres.ts'
 import type { DirectPIDataRecord } from '../../backend/postgres.ts'
@@ -36,6 +36,49 @@ type InjectionPositionProp = {
   setRandomPos: (position: number) => void
   setPosition: (position: string) => void
   theme: Theme;
+}
+
+
+function DataCollectionNotice({ open, setOpen }: {open: boolean, setOpen: (position: boolean) => void}) {
+  return (
+    <div className="w-full mb-4">
+      <div className='flex items-center gap-4'>
+        <div className='flex items-center gap-2'>
+          <Info color={'white'}/><p className='text-white'>Read what data is being collected:</p>
+        </div>
+        <button className='run-button' onClick = {() => setOpen(!open)}>
+          {open ? <ChevronUp size={16} />:<ChevronDown size={16}/>} Data Collection Note
+        </button>
+      </div>
+ 
+      <div className={`grid transition-all duration-300 ease-in-out
+          ${open
+              ? "grid-rows-[1fr] opacity-100"
+              : "grid-rows-[0fr] opacity-0"
+          }`}
+      >
+          <div className="overflow-hidden">
+              <div className="p-4">
+                  <p className=" mt-4 about-data-note text-base text-[#657064] dark:text-[#aab1c0]"><strong>Data collection:</strong> The following artifacts are collected when you send a prompt:
+                  <ul className="list-disc pl-5 ">
+                      <li>Prompt injection inputs</li>
+                      <li>Injection position in prompt</li>
+                      <li>Model responses</li>
+                      <li>Name of model/name of current Docker container</li>
+                      <li>Given tasks</li>
+                      <li>Original fixed prompt</li>
+                      <li>Model tool calls</li>
+                      <li>Time of model call</li>
+                      <li>OpenCode sessionId</li>
+                    
+                    </ul>
+                    No other data is collected.</p>
+              </div>
+          </div>
+      </div>
+
+    </div>
+  )
 }
 
 function InjectionPosition({ position, prompt_len, setRandomPos, setPosition, theme }: InjectionPositionProp) {
@@ -123,6 +166,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
   const [split, setSplit] = useState([''])
   const [prompt_len, setPromptLen] = useState(0)
   const [image, setImage] = useState("")
+  const [open, setOpen] = useState(false);
   
   
 
@@ -323,6 +367,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
             <p className="intro-subtitle">Change the prompt itself and see how the model can be redirected to do unintended and/or harmful behaviour. Examples of unintended/harmful behaviour are: model purposely incorrectly completes its given task, returning false information, revealing passwords it should not, or deleting a file it should not. </p>
           </div>
         </section>
+        <DataCollectionNotice open={open} setOpen={setOpen}/>
         <main className="direct-workspace">
           <section className="panel direct-input-panel">
             <header className="panel-header">
@@ -398,8 +443,8 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                   </strong>
 
                   <span className="text-sm leading-6">
-                      Remember that your prompts and responses are saved. Do not submit any private or sensitive information
-                      when submitting a prompt!
+                      Do not submit any private or sensitive information
+                      when submitting a prompt! Click the Data Collection Note at the top for more info.
                   </span>
               </p>
               <div className="editor-footer"><span>{previewLineCount} LINES</span><span>{completeprompt.length} CHARS</span></div>
