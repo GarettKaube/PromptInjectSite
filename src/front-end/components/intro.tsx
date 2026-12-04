@@ -46,14 +46,14 @@ function ModeButton({path, text, subtext, disabled=false, className}: { path: st
 
 export function Intro({ ollama_status }: {ollama_status: boolean}) {
     return (
-        <div className="lg:mb-10 md:min-h-[calc(100dvh-56px)] ]
+        <div className="lg:mb-10 md:min-h-[calc(100dvh-56px)] ] md:-mt-9
              items-center justify-center grid w-full mt-10 mb-10">
             
-            <section className="w-full mt-0 lg:mt-10 lg:mb-1 bg-white/00 backdrop-blur-[13px] 
+            <section className="w-full mt-0 lg:mb-1 bg-white/00 backdrop-blur-[13px] 
                 rounded-[10px] lg:py-6 gap-5 
                 overflow-hidden flex flex-col lg:flex-row justify-center items-center
                 ">
-                    <div className="grid gap-2">
+                    <div className="grid gap-2 md:gap-5">
                         <h1 className="lg:py-2 
                         bg-linear-to-b from-[#b9e2e9] to-white bg-clip-text text-transparent text-2xl  lg:text-8xl 
                         "> Test Your Prompt Injection Skills Against a Real AI Agent.</h1>
