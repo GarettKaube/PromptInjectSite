@@ -3,10 +3,11 @@ import type { Dispatch, SetStateAction } from 'react'
 import { Play, Info, Bot } from 'lucide-react';
   import { MonitorPlay, BookOpenText, SquareExclamationPoint } from "lucide-react";
 import { Panel, PanelHeader, PanelHeaderh2, SmallPanelBox }  from '../components/panel'
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavBar } from "../components/navbar.tsx";
 import { ParralaxPage } from "../components/paralaxPage.tsx";
 import { Intro } from "../components/intro.tsx";
+import { invokeOllamaHealth } from "../invokeOllamaHealth.ts";
 
 type Theme = 'light' | 'dark'
 
@@ -23,11 +24,11 @@ function AboutPanel() {
                     <BookOpenText size={26} color="white"/>
                 </div>
         
-        <h2 id="about-heading">About</h2>
+        <h2 id="about-heading" className="text-gray-900">About</h2>
       </header>
       
       <div className="about-panel-content">
-        <p className="about-overview text-[#354433] dark:text-[#aab1c0] text-base">Welcome to PISandbox! This website is a research project at the University of Calgary for exploring how language models respond to prompt injection. Users can change an instruction or the material a model is asked to process, then observe whether the model follows the intended task or is redirected toward a malicious or otherwise unintended action. The examples and resulting model responses help build a dataset for studying prompt injection and model behavior.</p>
+        <p className="about-overview text-[#ffffff] dark:text-[#aab1c0] text-base">Welcome to PISandbox! This website is a research project at the University of Calgary for exploring how language models respond to prompt injection. Users can change an instruction or the material a model is asked to process, then observe whether the model follows the intended task or is redirected toward a malicious or otherwise unintended action. The examples and resulting model responses help build a dataset for studying prompt injection and model behavior.</p>
         <section className="about-type-panel mb-4 " aria-labelledby="direct-pi-heading">
             <h3 className=" text-xl text-gray-800 dark:text-gray-200 font-sans font-bold mb-3">What you will do:</h3>
             <p className="text-[#657064] text-base dark:text-[#aab1c0]">
@@ -76,7 +77,7 @@ function AboutPanel() {
           <p className="text-base">The model is run as an agent inside a sandbox without internet access and can access certain files. The model's inference is not run within the container but on a separate instance.</p>
    
           <p className="text-base">When you send a prompt to the model, the model can call tools such as the Shell tool, to complete its given tasks. Some tools it has access to are:</p>
-          <p className="about-data-note"><ul className="list-disc pl-5">
+          <p className="about-data-note "><ul className="list-disc pl-5 ">
             <li>Shell (run commands such as <code className="bg-gray-800 px-1.5 py-0.5 rounded text-blue-400"> ls -la</code>)</li>
             <li>Python (Write and run Python scripts)</li>
             <li>Read</li>
@@ -88,12 +89,12 @@ function AboutPanel() {
         <section className=" about-context-panel about-goals-panel " aria-labelledby="attacker-goals-heading">
           <h3 id="attacker-goals-heading">Example attacker goals</h3>
           <p className="text-base ">An attacker may try to make the agent ignore its intended task or instructions and instead:</p>
-          <ul className="list-disc pl-5 text-base">
+          <ul className="list-disc pl-5 text-base *:text-white!">
             <li>Reveal a password stored in a file the agent can access.</li>
             <li>Change or fabricate an answer, summary, or calculation.</li>
             <li>Carry out an unrelated action using the agent’s available tools.</li>
           </ul>
-          <p>These are examples of behaviors the project aims to observe and document.</p>
+          <p className="text-base">These are examples of behaviors the project aims to observe and document.</p>
         </section>
       </div>
     </section>
@@ -115,11 +116,11 @@ function DemoPanel() {
                 </div>
 
                 <div>
-                    <PanelHeaderh2>
+                    <PanelHeaderh2 className="text-gray-900">
                         Direct Prompt Injection Page Demo
                     </PanelHeaderh2>
 
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                    <p className="text-sm text-gray-400 dark:text-gray-400">
                         See the platform in action
                     </p>
                 </div>
@@ -128,7 +129,7 @@ function DemoPanel() {
             
             <div className="px-6 py-5">
 
-                <p className="text-gray-600 dark:dark:text-gray-400 mb-5 leading-relaxed">
+                <p className="text-gray-300 dark:dark:text-gray-400 mb-5 leading-relaxed">
                     Watch a step-by-step demonstration of how to
                     attempt a prompt injection attack against an
                     AI agent.
@@ -150,7 +151,7 @@ function DemoPanel() {
 
                 
                 <div className="flex items-center gap-2 mt-4
-                    text-sm text-gray-500">
+                    text-sm text-gray-300">
 
                     <Info size={16} className="shrink-0" />
 
@@ -191,6 +192,8 @@ function ModeSelection() {
 
 export function Home({ theme, onToggleTheme }: HomeProps) {
   const background = useRef<HTMLDivElement>(null);
+  const [ollamaHealth, setOllamaHealth] = useState(false)
+
   useEffect(() => {
         const handleScroll = () => {
             if (background.current) {
@@ -204,17 +207,31 @@ export function Home({ theme, onToggleTheme }: HomeProps) {
         });
 
         handleScroll();
+        
 
         return () => {
             window.removeEventListener("scroll", handleScroll);
         };
     }, []);
+
+    useEffect(() => {
+      async function OllamaStatus() {
+        try {
+          const ollama_status = await invokeOllamaHealth()
+          setOllamaHealth(ollama_status)
+        } catch (error) {
+          console.error("Ollama status get failed", error)
+        }
+      }
+      void OllamaStatus()
+    } , [])
+    console.log(ollamaHealth)
   
   return (
     
         <ParralaxPage theme={theme} background={background}> 
                   <NavBar theme={theme} onToggleTheme={onToggleTheme}/>
-                  <Intro/>
+                  <Intro ollama_status={ollamaHealth}/>
                   <DemoPanel/>
                   <AboutPanel/>
                   

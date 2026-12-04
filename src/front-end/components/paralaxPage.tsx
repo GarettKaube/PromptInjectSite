@@ -23,8 +23,11 @@ export function ParralaxPage({theme, background, children , className=''}: Parra
                 ref={background}
                 aria-hidden="true"
                 className="absolute inset-0 -top-full
-                    bg-[radial-gradient(ellipse_at_15%_15%,rgba(249,115,22,0.6)_0%,transparent_20%),radial-gradient(ellipse_at_85%_65%,rgba(249,115,22,0.6)_0%,transparent_15%),linear-gradient(130deg,#f97316_0%,#ec4899_30%,#9333ea_60%,#ec4899_85%,#f97316_100%)] bg-[length:100%_50%]
-                    will-change-transform pointer-events-none"
+                    bg-[radial-gradient(ellipse_at_5%_10%,rgba(255,125,20,0.95)_0%,transparent_40%),radial-gradient(ellipse_at_95%_75%,rgba(249,115,22,0.85)_0%,transparent_35%),linear-gradient(155deg,#f97316_0%,#ec4899_25%,#7e22ce_55%,#db2777_80%,#f97316_100%)]
+                    lg:bg-[radial-gradient(ellipse_at_15%_15%,rgba(249,115,22,0.6)_0%,transparent_20%),radial-gradient(ellipse_at_85%_65%,rgba(249,115,22,0.6)_0%,transparent_15%),linear-gradient(130deg,#f97316_0%,#ec4899_30%,#9333ea_60%,#ec4899_85%,#f97316_100%)]
+                    will-change-transform pointer-events-none
+                    bg-[length:100%_100%]
+                    md:bg-[length:100%_50%]"
             />
 
             

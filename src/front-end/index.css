@@ -19,6 +19,8 @@
   box-sizing: border-box;
 }
 
+
+
 html {
   background-color: #eef0f6;
   overflow-y: scroll;
@@ -704,12 +706,14 @@ a {
 }
 
 .app-root[data-theme="light"] .about-context-panel h3 {
-  color: #344338;
+  color: #e8eeea;
 }
 
-.app-root[data-theme="light"] .about-context-panel p,
+.app-root[data-theme="light"] .about-context-panel p {
+  color: #f4f7f4;
+}
 .app-root[data-theme="light"] .about-context-panel li {
-  color: #3e463d;
+  color: #7e8b7e;
 }
 
 .about-methods {

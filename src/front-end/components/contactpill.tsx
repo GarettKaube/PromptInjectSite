@@ -4,7 +4,7 @@ export function ContactInfoPill({className:string = ""}) {
     const [copied, setCopied] = useState(false)
     return (
         <button className="bg-[linear-gradient(151deg,#f97316_0%,#ec4899_38%,#9333ea_100%)]
-        px-2 py-1 h-8  rounded-2xl  flex items-center justify-center 
+        px-2 py-1 lg:h-8  rounded-2xl  flex lg:flex-row items-center justify-center 
         " onClick={() => {
             navigator.clipboard.writeText("garett.kaube@ucalgary.ca")
             setCopied(!copied)

@@ -79,6 +79,28 @@ function serveBuiltApp(request: IncomingMessage, response: ServerResponse): void
   createReadStream(file).pipe(response)
 }
 
+
+let ollamaHealthy = false;
+
+async function monitorOllama(): Promise<void> {
+  const ip = process.env.OLLAMA_HOST_IP
+  try {
+    const response = await fetch(
+      `http://${ip}:11434/api/version`,
+      {
+        signal: AbortSignal.timeout(5000),
+      }
+    );
+
+    ollamaHealthy = response.ok;
+  } catch {
+    ollamaHealthy = false;
+  } finally {
+    setTimeout(monitorOllama, 30_000).unref();
+  }
+}
+
+
 const port = Number(process.env.PORT || 3001)
 const server = createServer((request: IncomingMessage, response: ServerResponse) => {
   let pathname
@@ -116,6 +138,13 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
     void getModelImageName(request, response)
     return
   }
+
+  if (pathname === "/api/ollamahealth") {
+      sendJson(response, ollamaHealthy ? 200 : 503, {
+        health: ollamaHealthy
+      });
+      return
+  }
     
   if (pathname.startsWith('/api/')) return sendJson(response, 404, { error: 'API route not found.' })
   serveBuiltApp(request, response)
@@ -126,6 +155,7 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
 const host = process.env.HOST || '127.0.0.1'
 server.listen(port, host, () => {
   console.log(`API bridge listening on http://${host}:${port}`)
+  void monitorOllama()
 })
 
 const cleanupTimer = setInterval(() => { void sweepInjectionPods() }, 15_000)

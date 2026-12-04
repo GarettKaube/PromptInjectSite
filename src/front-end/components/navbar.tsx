@@ -21,7 +21,7 @@ export function NavBar({theme, onToggleTheme, className= ""}: NavBarProps) {
     
     console.log(location.pathname);
     return (
-        <header className="topbar sticky top-0 z-50 backdrop-blur-md">
+        <header className="topbar  flex flex-col lg:flex-row sticky top-0 z-50 backdrop-blur-md">
             
             <nav className="main-nav justify-center items-center " aria-label="Main navigation">
             <h1 className="text-white font-extrabold text-xl font-['Sora'] mr-6 border px-1">PISandbox</h1>

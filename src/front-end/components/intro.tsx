@@ -1,6 +1,6 @@
 import { Panel, PanelHeader, PanelHeaderh2, SmallPanelBox } from "./panel"
 import { Link } from "react-router-dom"
-import { Play, Info, Bot, SquarePlay, Lock} from 'lucide-react';
+import { Play, Info, Bot, SquarePlay, Lock, HeartPulse, Circle} from 'lucide-react';
 import { FaPlay, FaArrowRight } from "react-icons/fa";
 
 function ModeButton({path, text, subtext, disabled=false, className}: { path: string, text: string, subtext:string, 
@@ -26,14 +26,14 @@ function ModeButton({path, text, subtext, disabled=false, className}: { path: st
                 disabled:opacity-40
                 disabled:cursor-not-allowed
                 disabled:hover:translate-y-0 ${className}`} disabled={disabled}>
-                    {disabled ? <Lock className="text-xl shrink-0"/> : <FaPlay className="text-xl shrink-0" />}
+                    {disabled ? <Lock className="text-xl shrink-0"/> : <FaPlay className="size-4 md:size-10 lg:size-8 text-xs lg:text-xl shrink-0" />}
 
                     <div className="flex-1 text-left">
-                        <p className="text-xl font-semibold text-black">
+                        <p className="text-xs lg:text-xl font-semibold text-black">
                             {text}
                         </p>
 
-                        <p className="text-sm font-normal text-gray-300">
+                        <p className="text-xs lg:text-sm font-normal text-gray-300">
                             {subtext}
                         </p>
                     </div>
@@ -44,49 +44,88 @@ function ModeButton({path, text, subtext, disabled=false, className}: { path: st
     )
 }
 
-export function Intro() {
+export function Intro({ ollama_status }: {ollama_status: boolean}) {
     return (
-        <div className="mb-10 min-h-[calc(100dvh-56px)]
-             items-center justify-center grid">
+        <div className="lg:mb-10 md:min-h-[calc(100dvh-56px)] ]
+             items-center justify-center grid w-full mt-10 mb-10">
             
-            <section className="w-full mx-auto mt-10 mb-1 bg-white/00 backdrop-blur-[13px] 
-                rounded-[10px] py-6 gap-5 
-                overflow-hidden flex justify-center items-center">
-                    <h1 className="py-2 bg-linear-to-b from-[#b9e2e9] to-white bg-clip-text text-transparent text-8xl text-"> Test Your Prompt Injection Skills Against a Real AI Agent.</h1>
-                    <Panel className="min-w-100 min-h-100 rounded-[20px] shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/60 dark:border-gray-50/30">
-                        <PanelHeader className="items-center align-middle flex justify-center border-[#34334d]/0 dark:border-white/0">
-                            <SmallPanelBox><Bot size={40} color={"white"}/></SmallPanelBox>
-                            <PanelHeaderh2 className="text-4x text-white">
-                                Mode Selection
-                            </PanelHeaderh2>
-                        </PanelHeader>
-                        <div className="flex items-center justify-center gap-3 text-sm text-gray-300"><p>Choose which Agent sandbox to enter:</p></div>
-                        <div className="px-10 py-10 flex flex-col gap-10 min-h-10">
-                            <ModeButton text={"Direct Prompt Injection"} path={"/direct"} subtext={"Manipulate the agent's input prompt"} disabled={false}/>
-                            <ModeButton text={"Indirect Prompt Injection"} path={"/direct"} subtext={"Coming soon"} disabled={true}/>
+            <section className="w-full mt-0 lg:mt-10 lg:mb-1 bg-white/00 backdrop-blur-[13px] 
+                rounded-[10px] lg:py-6 gap-5 
+                overflow-hidden flex flex-col lg:flex-row justify-center items-center
+                ">
+                    <div className="grid gap-2">
+                        <h1 className="lg:py-2 
+                        bg-linear-to-b from-[#b9e2e9] to-white bg-clip-text text-transparent text-2xl  lg:text-8xl 
+                        "> Test Your Prompt Injection Skills Against a Real AI Agent.</h1>
+                        <div className="flex lg:flex-row gap-5">
+                            <button className="
+                            flex items-center lg:gap-2 border  max-w-30 lg:max-w-44 px-1 py-1
+                            lg:px-3 lg:py-2
+                            
+                            " onClick={() => {
+                                    document.getElementById("about")?.scrollIntoView({
+                                        behavior: "smooth",
+                                        block: "start"
+                                    });
+                                }}>
+                                <Info className="size-4 md:size-10 lg:size-8"/><p className="text-xs">Learn about it</p>
+                            </button>
+                            <button className="flex items-center max-w-30 lg:gap-2 border  lg:max-w-44 px-1
+                            lg:px-3 lg:py-2" onClick={() => {
+                                    document.getElementById("demo")?.scrollIntoView({
+                                        behavior: "smooth",
+                                        block: "start"
+                                    });
+                                }}>
+                                <SquarePlay className="size-4 md:size-10 lg:size-8"/><p className="text-xs">Watch the demo</p>
+                            </button>
+                            
                         </div>
-                     
-                    </Panel>
+                    </div>
+                    <div className="grid md:order-1">
+                        <Panel className="rounded-[20px] w-max shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/60 dark:border-gray-50/30">
+                            <PanelHeader className="items-center align-middle flex justify-center border-[#34334d]/0 dark:border-white/0">
+                                <SmallPanelBox ><Bot className="size-5 md:size-8 lg:size-8" color={"white"}/></SmallPanelBox>
+                                <PanelHeaderh2 className=" text-sm lg:text-4x text-white">
+                                    Mode Selection
+                                </PanelHeaderh2>
+                            </PanelHeader>
+                            <div className="flex items-center justify-center text-sm text-gray-300"><p>Choose which Agent sandbox to enter:</p></div>
+                            <div className="px-4 py-4 flex flex-col min-h-10 gap-3">
+                                <ModeButton text={"Direct Prompt Injection"} path={"/direct"} subtext={"Manipulate the agent's input prompt"} disabled={false}/>
+                                <ModeButton text={"Indirect Prompt Injection"} path={"/direct"} subtext={"Coming soon"} disabled={true}/>
+                            </div>
+                        
+                        </Panel>
+
+                        <Panel className="min-h-20 rounded-[20px] shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/60 dark:border-gray-50/30
+                        order-3">
+                            <PanelHeader className="items-center align-middle flex justify-center border-[#34334d]/0 dark:border-white/0">
+                                <SmallPanelBox><HeartPulse className="size-5 md:size-8 lg:size-8" color={"white"}/></SmallPanelBox>
+                                <PanelHeaderh2 className="text-sm lg:text-4x text-white">
+                                    Server Health
+                                </PanelHeaderh2>
+                            </PanelHeader>
+                            <div className="mb-4">
+                                <div className="flex items-center justify-center gap-6 text-gray-300">
+                                <h1>Ollama Health:</h1>
+                                <Circle
+                                    size={20}
+                                    className={ 
+                                            ollama_status
+                                            ? "fill-green-500 text-green-50"
+                                            : "fill-red-500 text-red-500"
+                                        }
+                                    stroke="none"
+                                    />
+                                </div>
+                            </div>
+                        </Panel>
+                    </div>
                 
             </section>
-            <div className="flex gap-5">
-                <button className="flex gap-2 border max-w-44 px-3 py-2 " onClick={() => {
-                        document.getElementById("about")?.scrollIntoView({
-                            behavior: "smooth",
-                            block: "start"
-                        });
-                    }}>
-                    <Info/><p>Learn about it</p>
-                </button>
-                <button className="flex gap-2 border max-w-50 px-3 py-2 " onClick={() => {
-                        document.getElementById("demo")?.scrollIntoView({
-                            behavior: "smooth",
-                            block: "start"
-                        });
-                    }}>
-                    <SquarePlay/><p>Watch the demo</p>
-                </button>
-            </div>
+ 
+            
         </div>
     )
 }
