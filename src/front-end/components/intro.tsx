@@ -52,7 +52,7 @@ export function Intro({ ollama_status }: {ollama_status: boolean}) {
         const handleScroll = () => {
             if (ref.current) {
                 ref.current.style.transform =
-                    `translateY(${window.scrollY * 0.4}px)`;
+                    `translateY(${window.scrollY * 0.3}px)`;
             }
         };
 
@@ -82,7 +82,7 @@ export function Intro({ ollama_status }: {ollama_status: boolean}) {
                         <div className="flex lg:flex-row gap-5">
                             <button className="
                             flex items-center lg:gap-2 border border-gray-500  max-w-30 lg:max-w-44 px-1 py-1
-                            lg:px-3 lg:py-2
+                            lg:px-3 lg:py-2 dark:border-white
                             
                             " onClick={() => {
                                     document.getElementById("about")?.scrollIntoView({
@@ -90,16 +90,18 @@ export function Intro({ ollama_status }: {ollama_status: boolean}) {
                                         block: "start"
                                     });
                                 }}>
-                                <Info className="size-4 md:size-10 lg:size-8 text-gray-500"/><p className="text-xs text-gray-500">Learn about it</p>
+                                <Info className="size-4 md:size-10 lg:size-8 text-gray-900 dark:text-white"/>
+                                <p className="text-xs text-gray-900 dark:text-white">Learn about it</p>
                             </button>
-                            <button className="flex items-center max-w-30 lg:gap-2 border border-gray-500  lg:max-w-44 px-1
+                            <button className="flex items-center max-w-30 lg:gap-2 border border-gray-500 dark:border-white  lg:max-w-44 px-1
                             lg:px-3 lg:py-2" onClick={() => {
                                     document.getElementById("demo")?.scrollIntoView({
                                         behavior: "smooth",
                                         block: "start"
                                     });
                                 }}>
-                                <SquarePlay className="size-4 md:size-10 lg:size-8 text-gray-500"/><p className="text-xs text-gray-500">Watch the demo</p>
+                                <SquarePlay className="size-4 md:size-10 lg:size-8 text-gray-900 dark:text-white"/>
+                                <p className="text-xs text-gray-900 dark:text-white">Watch the demo</p>
                             </button>
                             
                         </div>
@@ -107,7 +109,7 @@ export function Intro({ ollama_status }: {ollama_status: boolean}) {
                     <div className="grid md:order-1">
                         <Panel className="rounded-[20px] w-max shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/30 dark:border-gray-50/30">
                             <PanelHeader className="items-center align-middle flex justify-center border-[#34334d]/0 dark:border-white/0">
-                                <SmallPanelBox ><Bot className="size-5 md:size-8 lg:size-8" color={"white"}/></SmallPanelBox>
+                                <SmallPanelBox ><Bot className="size-5 md:size-8 lg:size-6" color={"white"}/></SmallPanelBox>
                                 <PanelHeaderh2 className=" text-sm lg:text-4x text-white">
                                     Mode Selection
                                 </PanelHeaderh2>
@@ -123,7 +125,7 @@ export function Intro({ ollama_status }: {ollama_status: boolean}) {
                         <Panel className="min-h-20 rounded-[20px] shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/30 dark:border-gray-50/30
                         order-3">
                             <PanelHeader className="items-center align-middle flex justify-center border-[#34334d]/0 dark:border-white/0">
-                                <SmallPanelBox><HeartPulse className="size-5 md:size-8 lg:size-8" color={"white"}/></SmallPanelBox>
+                                <SmallPanelBox><HeartPulse className="size-5 md:size-8 lg:size-6" color={"white"}/></SmallPanelBox>
                                 <PanelHeaderh2 className="text-sm lg:text-4x text-white">
                                     Server Health
                                 </PanelHeaderh2>
