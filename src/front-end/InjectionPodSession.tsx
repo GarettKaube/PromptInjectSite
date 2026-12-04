@@ -89,8 +89,12 @@ export function InjectionPodSessionProvider({ children }: { children: ReactNode 
         .finally(() => { startRequestRef.current = null })
     }
 
-    const heartbeat = window.setInterval(() => {
+    let lastActivityHeartbeatAt = 0
+    const renewOnActivity = () => {
       if (idRef.current !== sessionId || !activeRef.current) return
+      const now = Date.now()
+      if (now - lastActivityHeartbeatAt < 30_000) return
+      lastActivityHeartbeatAt = now
       void postSessionAction('/api/injection/session/heartbeat', sessionId)
         .then((response) => {
           if (!response.ok) throw new Error('The injection pod session could not be renewed.')
@@ -101,7 +105,11 @@ export function InjectionPodSessionProvider({ children }: { children: ReactNode 
           setReady(false)
           setError(heartbeatError instanceof Error ? heartbeatError.message : 'The injection pod session could not be renewed.')
         })
-    }, 60_000)
+    }
+    window.addEventListener('pointerdown', renewOnActivity, { passive: true })
+    window.addEventListener('keydown', renewOnActivity)
+    window.addEventListener('scroll', renewOnActivity, { passive: true })
+    window.addEventListener('touchstart', renewOnActivity, { passive: true })
 
     let closeCleanupQueued = false
     const endOnPageClose = () => {
@@ -130,7 +138,10 @@ export function InjectionPodSessionProvider({ children }: { children: ReactNode 
     window.addEventListener('beforeunload', endOnPageClose)
 
     return () => {
-      window.clearInterval(heartbeat)
+      window.removeEventListener('pointerdown', renewOnActivity)
+      window.removeEventListener('keydown', renewOnActivity)
+      window.removeEventListener('scroll', renewOnActivity)
+      window.removeEventListener('touchstart', renewOnActivity)
       window.removeEventListener('pagehide', endOnPageClose)
       window.removeEventListener('beforeunload', endOnPageClose)
     }

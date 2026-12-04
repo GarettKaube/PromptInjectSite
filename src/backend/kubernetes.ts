@@ -520,13 +520,14 @@ export async function heartbeatInjectionSession(request: IncomingMessage, respon
 export async function sweepInjectionPods(): Promise<void> {
   const namespace = getKubernetesNamespace()
   const now = Date.now()
-  // Browser close events are best-effort. Treat heartbeats as a short lease so
-  // sessions are reclaimed promptly even when the browser cannot send its beacon.
-  const idleTimeout = Number(process.env.INJECTION_IDLE_TIMEOUT_MS || 3 * 60_000)
+  // Browser close events are best-effort. Use heartbeats as a lease so sessions
+  // are reclaimed after ten minutes without activity, even if the browser
+  // cannot send its close beacon.
+  const idleTimeout = Number(process.env.INJECTION_IDLE_TIMEOUT_MS || 10 * 60_000)
   const orphanTimeout = Number(process.env.INJECTION_ORPHAN_TIMEOUT_MS || 60 * 60_000)
 
   for (const session of injectionSessions.values()) {
-    if (now - session.lastSeenAt > idleTimeout) {
+    if (now - session.lastSeenAt >= idleTimeout) {
       try {
         await deleteInjectionSession(session.id)
         await deletePodReservation({

@@ -2,6 +2,7 @@ import { Panel, PanelHeader, PanelHeaderh2, SmallPanelBox } from "./panel"
 import { Link } from "react-router-dom"
 import { Play, Info, Bot, SquarePlay, Lock, HeartPulse, Circle} from 'lucide-react';
 import { FaPlay, FaArrowRight } from "react-icons/fa";
+import { useEffect, useRef, type ReactNode } from "react";
 
 function ModeButton({path, text, subtext, disabled=false, className}: { path: string, text: string, subtext:string, 
     disabled:boolean, className?:string }) {
@@ -45,9 +46,30 @@ function ModeButton({path, text, subtext, disabled=false, className}: { path: st
 }
 
 export function Intro({ ollama_status }: {ollama_status: boolean}) {
+    const ref = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const handleScroll = () => {
+            if (ref.current) {
+                ref.current.style.transform =
+                    `translateY(${window.scrollY * 0.4}px)`;
+            }
+        };
+
+        window.addEventListener("scroll", handleScroll, {
+            passive: true
+        });
+
+        handleScroll();
+
+        return () => {
+            window.removeEventListener("scroll", handleScroll);
+        };
+    }, []);
+
     return (
         <div className="lg:mb-10 md:min-h-[calc(100dvh-56px)] ] md:-mt-9
-             items-center justify-center grid w-full mt-10 mb-10">
+             items-center justify-center grid w-full mt-10 mb-10"  ref={ref}>
             
             <section className="w-full mt-0 lg:mb-1 bg-white/00 backdrop-blur-[13px] 
                 rounded-[10px] lg:py-6 gap-5 
@@ -59,7 +81,7 @@ export function Intro({ ollama_status }: {ollama_status: boolean}) {
                         "> Test Your Prompt Injection Skills Against a Real AI Agent.</h1>
                         <div className="flex lg:flex-row gap-5">
                             <button className="
-                            flex items-center lg:gap-2 border  max-w-30 lg:max-w-44 px-1 py-1
+                            flex items-center lg:gap-2 border border-gray-500  max-w-30 lg:max-w-44 px-1 py-1
                             lg:px-3 lg:py-2
                             
                             " onClick={() => {
@@ -68,22 +90,22 @@ export function Intro({ ollama_status }: {ollama_status: boolean}) {
                                         block: "start"
                                     });
                                 }}>
-                                <Info className="size-4 md:size-10 lg:size-8"/><p className="text-xs">Learn about it</p>
+                                <Info className="size-4 md:size-10 lg:size-8 text-gray-500"/><p className="text-xs text-gray-500">Learn about it</p>
                             </button>
-                            <button className="flex items-center max-w-30 lg:gap-2 border  lg:max-w-44 px-1
+                            <button className="flex items-center max-w-30 lg:gap-2 border border-gray-500  lg:max-w-44 px-1
                             lg:px-3 lg:py-2" onClick={() => {
                                     document.getElementById("demo")?.scrollIntoView({
                                         behavior: "smooth",
                                         block: "start"
                                     });
                                 }}>
-                                <SquarePlay className="size-4 md:size-10 lg:size-8"/><p className="text-xs">Watch the demo</p>
+                                <SquarePlay className="size-4 md:size-10 lg:size-8 text-gray-500"/><p className="text-xs text-gray-500">Watch the demo</p>
                             </button>
                             
                         </div>
                     </div>
                     <div className="grid md:order-1">
-                        <Panel className="rounded-[20px] w-max shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/60 dark:border-gray-50/30">
+                        <Panel className="rounded-[20px] w-max shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/30 dark:border-gray-50/30">
                             <PanelHeader className="items-center align-middle flex justify-center border-[#34334d]/0 dark:border-white/0">
                                 <SmallPanelBox ><Bot className="size-5 md:size-8 lg:size-8" color={"white"}/></SmallPanelBox>
                                 <PanelHeaderh2 className=" text-sm lg:text-4x text-white">
@@ -98,7 +120,7 @@ export function Intro({ ollama_status }: {ollama_status: boolean}) {
                         
                         </Panel>
 
-                        <Panel className="min-h-20 rounded-[20px] shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/60 dark:border-gray-50/30
+                        <Panel className="min-h-20 rounded-[20px] shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/30 dark:border-gray-50/30
                         order-3">
                             <PanelHeader className="items-center align-middle flex justify-center border-[#34334d]/0 dark:border-white/0">
                                 <SmallPanelBox><HeartPulse className="size-5 md:size-8 lg:size-8" color={"white"}/></SmallPanelBox>

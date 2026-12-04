@@ -65,10 +65,8 @@ export function AgentDirectoryPanel({ sessionId, ready }: AgentDirectoryPanelPro
 
     const controller = new AbortController()
     void refresh(controller.signal)
-    const timer = window.setInterval(() => void refresh(controller.signal), 10_000)
     return () => {
       controller.abort()
-      window.clearInterval(timer)
     }
   }, [sessionId, ready, relativePath, refreshKey, refresh])
 
@@ -85,7 +83,7 @@ export function AgentDirectoryPanel({ sessionId, ready }: AgentDirectoryPanelPro
       <header className="panel-header agent-directory-header">
         <div>
           <h2><span className="step-number lime"><CornerDownRight size={18}/></span>Agent's directory</h2>
-          <p className="agent-directory-caption">These are the workspace files in the agent's working directory · refreshes every 10 seconds</p>
+          <p className="agent-directory-caption">These are the workspace files in the agent's working directory · refresh to check for updates</p>
         </div>
         <button className="agent-directory-refresh" type="button" onClick={() => setRefreshKey((value) => value + 1)} disabled={!ready || loading}>
           {loading ? 'Refreshing…' : (<><div className="reload-button"><RotateCcw size={12}/> Refresh</div></>)}
