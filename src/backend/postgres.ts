@@ -46,7 +46,7 @@ export type DirectPIDataRecord = {
     model_tool_calls?: ToolCall[]
 }
 
-export async function verifyConnection(request: IncomingMessage, response: ServerResponse): Promise<void> {
+export async function verifyConnection(): Promise<boolean> {
   try {
     const pool = new Pool( {
         user: process.env.DB_USER,
@@ -59,12 +59,13 @@ export async function verifyConnection(request: IncomingMessage, response: Serve
     const client = await pool.connect();
     console.log('Connected to PostgreSQL database');
     client.release(); // Release the client back to the pool
-    return sendJson(response, 200, JSON.stringify('Connected to PostgreSQL database'))
+    return true
 
   } catch (error) {
     console.error('Error connecting to the database:', error);
     const httpError = error as HttpError
-    return sendJson(response, httpError.status || 400, { error: httpError.message })
+    console.error(httpError);
+    return false
   }
 }
 

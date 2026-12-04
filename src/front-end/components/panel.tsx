@@ -38,7 +38,7 @@ export function PanelHeader({ children, className='' }: { children: ReactNode, c
 
 export function PanelHeaderh2({ children, className }: { children: ReactNode, className?:string }) {
     return (
-        <h2 className={`text-2xl font-semibold text-gray-900 dark:text-[#ecebff] font-sans ${className}`}>
+        <h2 className={twMerge(`text-2xl font-semibold text-gray-900 dark:text-[#ecebff] font-sans ${className}`)}>
                 {children}
         </h2>
     )

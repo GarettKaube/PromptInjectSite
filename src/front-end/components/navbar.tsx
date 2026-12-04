@@ -23,16 +23,16 @@ export function NavBar({theme, onToggleTheme, className= ""}: NavBarProps) {
     return (
         <header className="topbar  flex flex-col lg:flex-row sticky top-0 z-50 backdrop-blur-md">
             
-            <nav className="main-nav justify-center items-center " aria-label="Main navigation">
-            <h1 className="text-white font-extrabold text-xl font-['Sora'] mr-6 border px-1">PISandbox</h1>
-            {location.pathname == "/" ?  (<><Link className="active" to="/">Home</Link>
-                <Link to="/direct">Direct injection</Link></>):
-                (<><Link  to="/">Home</Link>
-                <Link className="active" to="/direct">Direct injection</Link></>)
-            }
+            <nav className="main-nav ! justify-center items-center" aria-label="Main navigation">
+                <h1 className="text-white font-extrabold font-['Sora'] mr-6 border px-1  text-xs md:text-xl">PISandbox</h1>
+                {location.pathname == "/" ?  (<><Link className="active " to="/">Home</Link>
+                    <Link to="/direct">Direct injection</Link></>):
+                    (<><Link  to="/">Home</Link>
+                    <Link className="active" to="/direct">Direct injection</Link></>)
+                }
             
             </nav>
-            <div className="topbar-right"><ContactInfoPill className={""}/><GitHubButton href="https://github.com/GarettKaube/PromptInjectSite/" /> <button className="theme-toggle" 
+            <div className="topbar-right "><ContactInfoPill className={""}/><GitHubButton href="https://github.com/GarettKaube/PromptInjectSite/" /> <button className="theme-toggle" 
             onClick={() => 
                 onToggleTheme(theme === 'light' ? 'dark' : 'light')} 
                 aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`} 

@@ -45,7 +45,8 @@ function ModeButton({path, text, subtext, disabled=false, className}: { path: st
     )
 }
 
-export function Intro({ ollama_status }: {ollama_status: boolean}) {
+export function Intro({ ollama_status, db_status, kube_status
+}: {ollama_status: boolean, db_status: boolean, kube_status: boolean}) {
     const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -68,16 +69,16 @@ export function Intro({ ollama_status }: {ollama_status: boolean}) {
     }, []);
 
     return (
-        <div className="lg:mb-10 md:min-h-[calc(100dvh-56px)] ] md:-mt-9
-             items-center justify-center grid w-full mt-10 mb-10"  ref={ref}>
+        <div className=" mb-40 md:min-h-[calc(100dvh-56px)] ] md:-mt-3
+             items-center justify-center grid w-full mt-0 md:mb-10"  ref={ref}>
             
             <section className="w-full mt-0 lg:mb-1 bg-white/00 backdrop-blur-[13px] 
                 rounded-[10px] lg:py-6 gap-5 
                 overflow-hidden flex flex-col lg:flex-row justify-center items-center
                 ">
-                    <div className="grid gap-2 md:gap-5">
-                        <h1 className="lg:py-2 
-                        bg-linear-to-b from-[#b9e2e9] to-white bg-clip-text text-transparent text-2xl  lg:text-8xl 
+                    <div className="grid gap-2 md:gap-5 border-b py-3 md:py-0 md:border-black/0">
+                        <h1 className="py-2 
+                        bg-linear-to-b from-[#b9e2e9] to-white bg-clip-text text-transparent text-5xl  lg:text-8xl 
                         "> Test Your Prompt Injection Skills Against a Real AI Agent.</h1>
                         <div className="flex lg:flex-row gap-5">
                             <button className="
@@ -106,11 +107,14 @@ export function Intro({ ollama_status }: {ollama_status: boolean}) {
                             
                         </div>
                     </div>
-                    <div className="grid md:order-1">
-                        <Panel className="rounded-[20px] w-max shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/30 dark:border-gray-50/30">
+                    <div className="grid md:order-1 -mt-2 md:mt-2">
+                        <Panel className="rounded-[20px] 
+                        w-max shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0
+                         border-gray-50/30 dark:border-gray-50/30 mb-4 md:mb-0
+                         ">
                             <PanelHeader className="items-center align-middle flex justify-center border-[#34334d]/0 dark:border-white/0">
                                 <SmallPanelBox ><Bot className="size-5 md:size-8 lg:size-6" color={"white"}/></SmallPanelBox>
-                                <PanelHeaderh2 className=" text-sm lg:text-4x text-white">
+                                <PanelHeaderh2 className=" text-sm md:text-2xl text-white">
                                     Mode Selection
                                 </PanelHeaderh2>
                             </PanelHeader>
@@ -122,27 +126,65 @@ export function Intro({ ollama_status }: {ollama_status: boolean}) {
                         
                         </Panel>
 
-                        <Panel className="min-h-20 rounded-[20px] shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/30 dark:border-gray-50/30
+                        <Panel className="min-h-20 rounded-[20px] 
+                        shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0
+                         border-gray-50/30 dark:border-gray-50/30 max-w-85 md:max-w-100
                         order-3">
                             <PanelHeader className="items-center align-middle flex justify-center border-[#34334d]/0 dark:border-white/0">
                                 <SmallPanelBox><HeartPulse className="size-5 md:size-8 lg:size-6" color={"white"}/></SmallPanelBox>
-                                <PanelHeaderh2 className="text-sm lg:text-4x text-white">
-                                    Server Health
+                                <PanelHeaderh2 className="text-sm md:text-2xl text-white">
+                                    Service Health
                                 </PanelHeaderh2>
                             </PanelHeader>
-                            <div className="mb-4">
-                                <div className="flex items-center justify-center gap-6 text-gray-300">
-                                <h1>Ollama Health:</h1>
-                                <Circle
-                                    size={20}
-                                    className={ 
-                                            ollama_status
-                                            ? "fill-green-500 text-green-50"
-                                            : "fill-red-500 text-red-500"
-                                        }
-                                    stroke="none"
-                                    />
+                            <div className="px-8">
+                            <Panel className="min-h-20 rounded-[20px] shadow-[0_0_50px_10px_rgba(0,0,0,0)] bg-white/0 dark:bg-white/0 border-gray-50/30 dark:border-gray-50/30
+                                        order-3 py-4">
+                            <div className="flex justify-center ">
+                                <div className="flex flex-col  items-stretch  gap-2  text-gray-300">
+                                    
+                                    <div className="flex flex-row  justify-between gap-6 text-gray-300">
+                                        <h1>Ollama Health:</h1>
+                                        <Circle
+                                            size={20}
+                                            className={ 
+                                                    ollama_status
+                                                    ? "fill-green-500 text-green-50 bg-white/50 rounded-2xl"
+                                                    : "fill-red-500 text-red-500 bg-white/50 rounded-2xl"
+                                                }
+                                            stroke="none"
+                                            />
+                                    </div>
+
+                                    <div className="flex justify-between gap-6  text-gray-300">
+                                        <h1>Database Health:</h1>
+                                        <Circle
+                                            size={20}
+                                            className={ 
+                                                    db_status
+                                                    ? "fill-green-500 text-green-50 bg-white/50 rounded-2xl"
+                                                    : "fill-red-500 text-red-500 bg-white/50 rounded-2xl"
+                                                }
+                                            stroke="none"
+                                            />
+                                    </div>
+                                    <div className="flex justify-between gap-6  text-gray-300">
+                                        <h1>Kubernetes Health:</h1>
+                                        <Circle
+                                            size={20}
+                                            className={ 
+                                                    kube_status
+                                                    ? "fill-green-500 text-green-50 bg-white/50 rounded-2xl"
+                                                    : "fill-red-500 text-red-500 bg-white/50 rounded-2xl"
+                                                }
+                                            stroke="none"
+                                            />
+                                    </div>
+                                    
+                                
                                 </div>
+                                
+                            </div>
+                            </Panel>
                             </div>
                         </Panel>
                     </div>

@@ -7,7 +7,11 @@ import { useEffect, useRef, useState } from "react";
 import { NavBar } from "../components/navbar.tsx";
 import { ParralaxPage } from "../components/paralaxPage.tsx";
 import { Intro } from "../components/intro.tsx";
-import { invokeOllamaHealth } from "../invokeOllamaHealth.ts";
+import { invokeHealthCheck } from "../invokeGetHealth.ts";
+import { useLocation } from "react-router-dom";
+
+
+
 
 type Theme = 'light' | 'dark'
 
@@ -24,7 +28,7 @@ function AboutPanel() {
                     <BookOpenText size={26} color="white"/>
                 </div>
         
-        <h2 id="about-heading" className="text-gray-900">About</h2>
+        <h2 id="about-heading" className="text-gray-900 dark:text-white">About</h2>
       </header>
       
       <div className="about-panel-content">
@@ -193,6 +197,10 @@ function ModeSelection() {
 export function Home({ theme, onToggleTheme }: HomeProps) {
   const background = useRef<HTMLDivElement>(null);
   const [ollamaHealth, setOllamaHealth] = useState(false)
+  const [dbHealth, setDBHealth] = useState(false)
+  const [kubeHealth, setKubeHealth] = useState(false)
+
+  const location = useLocation();
 
   useEffect(() => {
         const handleScroll = () => {
@@ -217,21 +225,49 @@ export function Home({ theme, onToggleTheme }: HomeProps) {
     useEffect(() => {
       async function OllamaStatus() {
         try {
-          const ollama_status = await invokeOllamaHealth()
+          const ollama_status = await invokeHealthCheck("ollamahealth")
           setOllamaHealth(ollama_status)
         } catch (error) {
           console.error("Ollama status get failed", error)
         }
+        try {
+          const db_status = await invokeHealthCheck("postgreshealth")
+          setDBHealth(db_status)
+        } catch (error) {
+          console.error("postgreshealth status get failed", error)
+        }
+        try {
+          const kube_status = await invokeHealthCheck("kuberneteshealth")
+          setKubeHealth(kube_status)
+        } catch (error) {
+          console.error("kuberneteshealth status get failed", error)
+        }
+
       }
       void OllamaStatus()
     } , [])
-    console.log(ollamaHealth)
+
+
+    useEffect(() => {
+      if (location.hash) {
+          const id = location.hash.slice(1);
+
+          document.getElementById(id)?.scrollIntoView({
+              behavior: "smooth",
+              block: "start"
+          });
+      }
+  }, [location]);
   
   return (
     
         <ParralaxPage theme={theme} background={background}> 
                   <NavBar theme={theme} onToggleTheme={onToggleTheme}/>
-                  <Intro ollama_status={ollamaHealth}/>
+                  <Intro 
+                    ollama_status={ollamaHealth}
+                    db_status={dbHealth}
+                    kube_status={kubeHealth}
+                  />
                   <DemoPanel/>
                   <AboutPanel/>
                   

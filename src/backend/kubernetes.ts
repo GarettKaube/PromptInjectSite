@@ -4,7 +4,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { basename, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { KubeConfig } from '@kubernetes/client-node'
-import { CoreV1Api, type V1Pod } from '@kubernetes/client-node/dist/gen/index.js'
+import { CoreV1Api, type V1Pod, VersionApi } from '@kubernetes/client-node/dist/gen/index.js'
 import { sendJson, readRequestBody, isRecord, HttpError, NewPodReservation, apiUrl } from './utils.ts'
 import { insertPodReservation, PodReservation, updatePodReservation, deletePodReservation, getCreatedAt, getNumSessionsByIP } from './postgres.ts'
 import { createHmac } from 'node:crypto'
@@ -582,4 +582,21 @@ export async function cleanUpAllPods() {
           }
       } 
   }
+}
+
+
+
+export async function testKubeConnection(): Promise<boolean> {
+
+    kubeConfig = new KubeConfig()
+    kubeConfig.loadFromDefault()
+
+    const versionApi = kubeConfig.makeApiClient(VersionApi);
+    try {
+        const version = await versionApi.getCode();
+        return true;
+    } catch (error) {
+        console.error("Kubernetes connection failed:", error);
+        return false;
+    }
 }

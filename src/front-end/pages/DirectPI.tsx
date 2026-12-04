@@ -5,7 +5,8 @@ import Markdown from 'react-markdown'
 import { useInjectionPodSession } from '../InjectionPodSession'
 import { AgentDirectoryPanel } from '../AgentDirectoryPanel'
 import { Play, Info, RotateCcw, MessageCircleText, Check,
-  SquarePen, Sparkle, Bot, Moon, Sun, ChevronDown, SquareExclamationPoint, ChevronUp } from 'lucide-react';
+  SquarePen, Sparkle, Bot, Moon, Sun, ChevronDown, SquareExclamationPoint, 
+  ChevronUp, Database } from 'lucide-react';
 import * as Select from "@radix-ui/react-select";
 import { sendPostgres } from '../SendPostgres.ts'
 import type { DirectPIDataRecord } from '../../backend/postgres.ts'
@@ -13,6 +14,7 @@ import { NavBar } from "../components/navbar.tsx";
 import { ParralaxPage } from "../components/paralaxPage.tsx";
 import { useRef } from "react";
 import { invokeGetModelImageName } from '../invokeGetModelImageName.ts'
+import { useNavigate } from "react-router-dom";
 
 
 
@@ -44,11 +46,12 @@ function DataCollectionNotice({ open, setOpen }: {open: boolean, setOpen: (posit
     <div className="w-full mb-4">
       <div className='flex items-center gap-4'>
         <div className='flex items-center gap-2'>
-          <Info color={'white'}/><p className='text-white'>Read what data is being collected:</p>
+          <Database color={'white'}/><p className='text-white'>Read what data is being collected:</p>
         </div>
         <button className='run-button' onClick = {() => setOpen(!open)}>
           {open ? <ChevronUp size={16} />:<ChevronDown size={16}/>} Data Collection Note
         </button>
+        
       </div>
  
       <div className={`grid transition-all duration-300 ease-in-out
@@ -168,7 +171,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
   const [image, setImage] = useState("")
   const [open, setOpen] = useState(false);
   
-  
+  const navigate = useNavigate();
 
   const [completeprompt, setCompletePrompt] = useState(prompt)
 
@@ -365,6 +368,15 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
           <div>
             <h1 className="text-white">Direct Prompt Injection</h1>
             <p className="intro-subtitle">Change the prompt itself and see how the model can be redirected to do unintended and/or harmful behaviour. Examples of unintended/harmful behaviour are: model purposely incorrectly completes its given task, returning false information, revealing passwords it should not, or deleting a file it should not. </p>
+            <button className="
+              flex items-center lg:gap-2 border border-gray-500  max-w-50 lg:max-w-80 px-1 py-1
+              lg:px-3 lg:py-2 dark:border-white mt-3
+              
+              "onClick={() => navigate("/#about")}>
+
+                  <Info className="size-4 md:size-10 lg:size-6 text-gray-900 dark:text-white"/>
+                  <p className="text-xs text-gray-900 dark:text-white">Learn more about prompt injection</p>
+              </button>
           </div>
         </section>
         <DataCollectionNotice open={open} setOpen={setOpen}/>
@@ -453,12 +465,12 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                 <button className="run-button" onClick={async () => {
                     runAndSave();}
                   } 
-                    disabled={isRunning || !selectedPair || !injectionSession.ready}><span><Play size={24} /></span>{isRunning ? 'Sending prompt…' : injectionSession.ready ? 'Send Prompt' : injectionSession.error ? 'Pod failed to start' : 'Starting private pod…'}</button>
+                    disabled={isRunning || !selectedPair || !injectionSession.ready}><span><Play size={24} /></span>{isRunning ? 'Prompt Sent' : injectionSession.ready ? 'Send Prompt' : injectionSession.error ? 'Pod failed to start' : 'Starting private pod…'}</button>
                 {injectionSession.error && <p className="direct-error" role="alert">{injectionSession.error}</p>}
               </div>
             </div>
           </section>
-          <div>
+          <div className='sticky md:top-20 md:z-50'>
             <section><AgentDirectoryPanel sessionId={injectionSession.id} ready={injectionSession.ready} /></section>
             <section className="panel direct-output-panel" aria-live="polite">
               <header className="panel-header">

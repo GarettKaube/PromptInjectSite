@@ -6,13 +6,14 @@ import path, { basename, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 
+
 import { sendJson } from './utils.ts'
 import { startInjectionSession, endInjectionSession, 
-  heartbeatInjectionSession, sweepInjectionPods, cleanUpAllPods } from './kubernetes.ts'
+  heartbeatInjectionSession, sweepInjectionPods, cleanUpAllPods, testKubeConnection } from './kubernetes.ts'
 
 import { invokeOpenCode,  getInjectionDirectory} from './opencode.ts'
 
-import { writeJSONtoDB } from './postgres.ts'
+import { writeJSONtoDB, verifyConnection } from './postgres.ts'
 
 
 const scriptDirectory = fileURLToPath(new URL('.', import.meta.url))
@@ -80,9 +81,11 @@ function serveBuiltApp(request: IncomingMessage, response: ServerResponse): void
 }
 
 
-let ollamaHealthy = false;
+let ollamaHealthy = false
+let postgresHealthy = false
+let kubeHealthy = false
 
-async function monitorOllama(): Promise<void> {
+async function monitorServices(): Promise<void> {
   const ip = process.env.OLLAMA_HOST_IP
   try {
     const response = await fetch(
@@ -90,15 +93,18 @@ async function monitorOllama(): Promise<void> {
       {
         signal: AbortSignal.timeout(5000),
       }
-    );
+    )
 
-    ollamaHealthy = response.ok;
+    postgresHealthy = await verifyConnection()
+    kubeHealthy = await testKubeConnection()
+    ollamaHealthy = response.ok
   } catch {
-    ollamaHealthy = false;
+    ollamaHealthy = false
   } finally {
-    setTimeout(monitorOllama, 30_000).unref();
+    setTimeout(monitorServices, 30_000).unref();
   }
 }
+
 
 
 const port = Number(process.env.PORT || 3001)
@@ -145,6 +151,20 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
       });
       return
   }
+
+  if (pathname === "/api/postgreshealth") {
+      sendJson(response, postgresHealthy ? 200 : 503, {
+        health: postgresHealthy
+      });
+      return
+  }
+
+  if (pathname === "/api/kuberneteshealth") {
+      sendJson(response, kubeHealthy ? 200 : 503, {
+        health: kubeHealthy
+      });
+      return
+  }
     
   if (pathname.startsWith('/api/')) return sendJson(response, 404, { error: 'API route not found.' })
   serveBuiltApp(request, response)
@@ -155,7 +175,7 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
 const host = process.env.HOST || '127.0.0.1'
 server.listen(port, host, () => {
   console.log(`API bridge listening on http://${host}:${port}`)
-  void monitorOllama()
+  void monitorServices()
 })
 
 const cleanupTimer = setInterval(() => { void sweepInjectionPods() }, 15_000)
