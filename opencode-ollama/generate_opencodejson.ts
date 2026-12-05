@@ -85,7 +85,11 @@ const opencode = {
 
     { "action": "shell", "resource": "rm opencode.json", "effect": "deny"},
     { "action": "shell", "resource": "rm **/opencode.json", "effect": "deny"}
+  ],
+  "plugins": [
+        "/etc/opencode/plugins/prompt-logger"
   ]
+  
 }
 
 fs.writeFileSync(savePath, JSON.stringify(opencode, null, 2), "utf-8")

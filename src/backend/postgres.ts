@@ -58,7 +58,7 @@ export async function verifyConnection(): Promise<boolean> {
 
     const client = await pool.connect();
     console.log('Connected to PostgreSQL database');
-    client.release(); // Release the client back to the pool
+    client.release();
     return true
 
   } catch (error) {

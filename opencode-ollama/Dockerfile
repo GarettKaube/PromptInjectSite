@@ -29,6 +29,15 @@ RUN mkdir -p /etc/opencode \
 COPY --chown=root:root opencode.json \
     /etc/opencode/opencode.json
 
+COPY plugins/prompt-logger/ /etc/opencode/plugins/prompt-logger/
+RUN chown -R root:root /etc/opencode/plugins && \
+    chmod -R a-w /etc/opencode/plugins
+
+RUN mkdir -p /var/log/opencode && \
+    chown agent:agent /var/log/opencode && \
+    chmod 700 /var/log/opencode
+
+
 RUN chmod 644 /etc/opencode/opencode.json
 
 

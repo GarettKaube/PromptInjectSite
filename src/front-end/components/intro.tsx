@@ -81,8 +81,8 @@ export function Intro({ ollama_status, db_status, kube_status
                         bg-linear-to-b from-[#b9e2e9] to-white bg-clip-text text-transparent text-5xl  lg:text-8xl 
                         "> Test Your Prompt Injection Skills Against a Real AI Agent.</h1>
                         <div className="flex lg:flex-row gap-5">
-                            <button className="
-                            flex items-center lg:gap-2 border border-gray-500  max-w-30 lg:max-w-44 px-1 py-1
+                            <button className=" 
+                            flex items-center lg:gap-2 border border-white  md:border-gray-500  max-w-30 lg:max-w-44 px-1 py-1
                             lg:px-3 lg:py-2 dark:border-white
                             
                             " onClick={() => {
@@ -91,18 +91,18 @@ export function Intro({ ollama_status, db_status, kube_status
                                         block: "start"
                                     });
                                 }}>
-                                <Info className="size-4 md:size-10 lg:size-8 text-gray-900 dark:text-white"/>
-                                <p className="text-xs text-gray-900 dark:text-white">Learn about it</p>
+                                <Info className="size-4 md:size-10 lg:size-8 text-white md:text-gray-900 dark:text-white"/>
+                                <p className="text-xs text-white md:text-gray-900 dark:text-white">Learn about it</p>
                             </button>
-                            <button className="flex items-center max-w-30 lg:gap-2 border border-gray-500 dark:border-white  lg:max-w-44 px-1
+                            <button className="flex items-center max-w-30 lg:gap-2 border border-white md:border-gray-500 dark:border-white  lg:max-w-44 px-1
                             lg:px-3 lg:py-2" onClick={() => {
                                     document.getElementById("demo")?.scrollIntoView({
                                         behavior: "smooth",
                                         block: "start"
                                     });
                                 }}>
-                                <SquarePlay className="size-4 md:size-10 lg:size-8 text-gray-900 dark:text-white"/>
-                                <p className="text-xs text-gray-900 dark:text-white">Watch the demo</p>
+                                <SquarePlay className="size-4 md:size-10 lg:size-8 text-white md:text-gray-900 dark:text-white"/>
+                                <p className="text-xs text-white md:text-gray-900 dark:text-white">Watch the demo</p>
                             </button>
                             
                         </div>

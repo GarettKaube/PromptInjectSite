@@ -4,3 +4,5 @@ dist-server/
 .env
 opencode.json
 expressions.txt
+
+**/yo.ts

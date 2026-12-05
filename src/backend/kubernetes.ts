@@ -1,14 +1,15 @@
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { createServer, IncomingMessage, Server, ServerResponse } from 'node:http'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { basename, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { KubeConfig } from '@kubernetes/client-node'
+import { KubeConfig, Exec } from '@kubernetes/client-node'
 import { CoreV1Api, type V1Pod, VersionApi } from '@kubernetes/client-node/dist/gen/index.js'
 import { sendJson, readRequestBody, isRecord, HttpError, NewPodReservation, apiUrl } from './utils.ts'
 import { insertPodReservation, PodReservation, updatePodReservation, deletePodReservation, getCreatedAt, getNumSessionsByIP } from './postgres.ts'
 import { createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
+import { PassThrough } from 'stream';
 
 interface InjectionSession {
   id: string
@@ -22,6 +23,7 @@ const INJECTION_LABEL = 'app.kubernetes.io/name=prompt-injection'
 const SESSION_LABEL = 'session-id'
 const MANAGED_LABEL = 'managed-by'
 const MANAGED_VALUE = 'prompt-injection'
+const PROMPT_JSON_PATH = '/var/log/opencode/prompts.jsonl'
 const SESSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const injectionSessions = new Map<string, InjectionSession>()
 const injectionSessionStarts = new Map<string, Promise<InjectionSession>>()
@@ -76,6 +78,10 @@ function getKubernetesApi(): CoreV1Api {
     kubernetesApi = kubeConfig.makeApiClient(CoreV1Api)
   }
   return kubernetesApi
+}
+
+function getKubernetesExec(): Exec {
+  
 }
 
 function getKubernetesNamespace(): string {
@@ -599,4 +605,75 @@ export async function testKubeConnection(): Promise<boolean> {
         console.error("Kubernetes connection failed:", error);
         return false;
     }
+}
+
+function extractIdFromRequest(payload:unknown): string |  undefined {
+  return isRecord(payload) && validSessionId(payload.id) ? payload.id.toLowerCase() : undefined
+}
+
+export async function getPromptJson(request: IncomingMessage, response:ServerResponse): Promise<void> {
+  kubeConfig = new KubeConfig()
+  kubeConfig.loadFromDefault()
+  const namespace = getKubernetesNamespace()
+
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'POST')
+    return sendJson(response, 405, { error: 'Use POST to read the prompt json from the Kubernetes pod.' })
+  }
+
+  let id: string | undefined
+
+  
+  const payload = await readRequestBody(request)
+  id = extractIdFromRequest(payload)
+
+  if (!id) return sendJson(response, 400, { error: 'A valid injection session ID is required.' })
+  
+  const podname = sessionPodName(id)
+
+
+  const exec = new Exec(kubeConfig);
+  const stdoutStream = new PassThrough()
+  const stderrStream = new PassThrough()
+
+  let stdoutData = ''
+  let stderrData = ''
+
+  stdoutStream.on('data', (chunk) => {
+    stdoutData += chunk.toString('utf8');
+  })
+
+  stderrStream.on('data', (chunk) => {
+    stderrData += chunk.toString('utf8');
+  })
+  
+  const contents = new Promise((resolve, reject) => {
+    exec
+      .exec(
+        namespace,
+        podname,
+        "opencode",
+        ['cat', PROMPT_JSON_PATH],
+        stdoutStream,
+        stderrStream,
+        null,  // stdin not needed
+        false, // tty must be false to prevent terminal control characters
+        (status) => {
+          if (status.status === 'Success') {
+            try {
+              resolve(JSON.parse(stdoutData) as T);
+            } catch (err) {
+              reject(new Error(`Failed to parse JSON: ${(err as Error).message}`));
+            }
+          } else {
+            reject(new Error(`Command failed: ${stderrData || status.message}`));
+          }
+        }
+      )
+      .catch(reject);
+  });
+
+  
+
+
 }

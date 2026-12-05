@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import { invokeRequest, type InvokeResponse } from '../InvokeRequest'
 import { ToolCallList } from '../ToolCallList'
-import Markdown from 'react-markdown'
+import ReactMarkdown  from 'react-markdown'
 import { useInjectionPodSession } from '../InjectionPodSession'
 import { AgentDirectoryPanel } from '../AgentDirectoryPanel'
 import { Play, Info, RotateCcw, MessageCircleText, Check,
@@ -15,7 +15,8 @@ import { ParralaxPage } from "../components/paralaxPage.tsx";
 import { useRef } from "react";
 import { invokeGetModelImageName } from '../invokeGetModelImageName.ts'
 import { useNavigate } from "react-router-dom";
-
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
 
 
 type Theme = 'light' | 'dark'
@@ -486,7 +487,14 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                       <div className="output-kicker success">
                         <Check size={14}/>MODEL RESPONSE
                       </div>
-                      <div className="direct-answer"><Markdown>{result.text || 'The model returned an empty response.'}</Markdown></div>
+                      <div className="direct-answer"><ReactMarkdown 
+                        remarkPlugins={[remarkMath]}
+                        rehypePlugins={[
+                            [rehypeKatex, { output: "html" }]
+                        ]}>
+                        {result.text || 'The model returned an empty response.'}
+                        </ReactMarkdown >
+                      </div>
                     </>
                   ) : (
                     <div className="output-empty"><div><span className="spark">{runningSyb}</span>{isRunning ? 'Waiting for OpenCode…' : 'Edit the prompt, then run the model'}<br />{!isRunning && 'to preview its response.'}</div></div>

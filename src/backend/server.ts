@@ -97,6 +97,9 @@ async function monitorServices(): Promise<void> {
 
     postgresHealthy = await verifyConnection()
     kubeHealthy = await testKubeConnection()
+    console.log("kubeHealthy:", kubeHealthy)
+    console.log("postgreshealthy", postgresHealthy)
+
     ollamaHealthy = response.ok
   } catch {
     ollamaHealthy = false
