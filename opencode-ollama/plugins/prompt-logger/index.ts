@@ -53,7 +53,14 @@ export default Plugin.define({
 
     async setup(ctx) {
         await ctx.session.hook("http.request", async (event) => {
-            console.log("HTTP request intercepted");
+            if (event.kind !== "primary") return;
+
+            const rawBody = await event.request.clone().text();
+            const body = JSON.parse(rawBody);
+
+            console.log("Model:", body.model);
+            console.log("Number of messages:", body.messages?.length);
+            console.log("Number of tools:", body.tools?.length);
         });
     }
 });

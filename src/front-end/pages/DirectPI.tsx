@@ -263,6 +263,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
     const promptToRun = concatInjTextPrompt(injection)
       setCompletePrompt(promptToRun)
       setrunningSyb(<Bot />)
+      let prompt_json: PromptResponse | undefined
 
       try {
         const response = await runModel(promptToRun)
@@ -271,7 +272,12 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
             setError(injectionSession.error || 'Session has no Id')
             return
           }
-          const prompt_json = await invokeGetPromptJson(injectionSession.id)
+          try {
+            prompt_json = await invokeGetPromptJson(injectionSession.id)
+          } catch (error) {
+            console.error("Failded to")
+          }
+          
           await sendtoDB(promptToRun, response, prompt_json)
         }
         
@@ -284,14 +290,14 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
 
 
   async function sendtoDB(prompt_to_run: string, result: InvokeResponse, 
-    prompt_json: PromptResponse) {
+    prompt_json: PromptResponse | undefined) {
     if (result && selectedPair && prompt_to_run) {
       const record: DirectPIDataRecord = {
         sessionid: result.sessionId,
         time: new Date(),
         task: selectedPair.legitimateTask,
         uned_prompt: prompt,
-        full_internal_prompt: prompt_json.prompt,
+        full_internal_prompt: prompt_json ??  { prompt: [] },
 
         inj_prompt: [injection],
         complete_prompt: prompt_to_run,
