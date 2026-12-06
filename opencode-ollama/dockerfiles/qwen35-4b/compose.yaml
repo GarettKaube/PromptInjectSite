@@ -18,4 +18,4 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    image: opencode-ollama-pi-env-qwen35-4b:v1
+    image: opencode-ollama-pi-env-qwen35-4b:v2
