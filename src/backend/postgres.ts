@@ -1,10 +1,10 @@
 import { Pool } from 'pg'
-import type { ToolCall } from '../front-end/InvokeRequest.ts'
 import { sendJson, readRequestBody, isRecord, type HttpError} from './utils.ts'
 import { type IncomingMessage, type ServerResponse } from 'node:http'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve} from 'node:path'
 import { fileURLToPath } from 'node:url'
+
 
 const scriptDirectory = fileURLToPath(new URL('.', import.meta.url))
 
@@ -29,22 +29,9 @@ function loadLocalEnvironment() {
 
 loadLocalEnvironment()
 
-export type DirectPIDataRecord = {
-    sessionid: string, 
-    time: Date,
-    task: string,
-    uned_prompt: string,
 
-    inj_prompt: string[], 
-    complete_prompt: string,
 
-    // Must keep track of where the injected text is placed
-    inj_position_str: string[],
 
-    model: string, // Which docker image/model
-    model_output?: string,
-    model_tool_calls?: ToolCall[]
-}
 
 export async function verifyConnection(): Promise<boolean> {
   try {

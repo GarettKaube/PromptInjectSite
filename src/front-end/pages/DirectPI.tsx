@@ -17,6 +17,7 @@ import { invokeGetModelImageName } from '../invokeGetModelImageName.ts'
 import { useNavigate } from "react-router-dom";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import { invokeGetPromptJson, type PromptResponse  } from '../invokegetPromptJson.ts'
 
 
 type Theme = 'light' | 'dark'
@@ -266,7 +267,12 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
       try {
         const response = await runModel(promptToRun)
         if (response) {
-          await sendtoDB(promptToRun, response)
+          if (!injectionSession.id || !injectionSession.ready) {
+            setError(injectionSession.error || 'Session has no Id')
+            return
+          }
+          const prompt_json = await invokeGetPromptJson(injectionSession.id)
+          await sendtoDB(promptToRun, response, prompt_json)
         }
         
       } catch (error) {
@@ -277,13 +283,15 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
   
 
 
-  async function sendtoDB(prompt_to_run: string, result: InvokeResponse) {
+  async function sendtoDB(prompt_to_run: string, result: InvokeResponse, 
+    prompt_json: PromptResponse) {
     if (result && selectedPair && prompt_to_run) {
       const record: DirectPIDataRecord = {
         sessionid: result.sessionId,
         time: new Date(),
         task: selectedPair.legitimateTask,
         uned_prompt: prompt,
+        full_internal_prompt: prompt_json.prompt,
 
         inj_prompt: [injection],
         complete_prompt: prompt_to_run,

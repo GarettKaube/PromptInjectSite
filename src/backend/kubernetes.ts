@@ -9,7 +9,7 @@ import { sendJson, readRequestBody, isRecord, HttpError, NewPodReservation, apiU
 import { insertPodReservation, PodReservation, updatePodReservation, deletePodReservation, getCreatedAt, getNumSessionsByIP } from './postgres.ts'
 import { createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
-import { PassThrough } from 'stream';
+import { Writable } from "node:stream";
 
 interface InjectionSession {
   id: string
@@ -80,9 +80,7 @@ function getKubernetesApi(): CoreV1Api {
   return kubernetesApi
 }
 
-function getKubernetesExec(): Exec {
-  
-}
+
 
 function getKubernetesNamespace(): string {
   if (process.env.KUBERNETES_NAMESPACE) return process.env.KUBERNETES_NAMESPACE
@@ -616,6 +614,8 @@ export async function getPromptJson(request: IncomingMessage, response:ServerRes
   kubeConfig.loadFromDefault()
   const namespace = getKubernetesNamespace()
 
+  const exec = new Exec(kubeConfig);
+
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST')
     return sendJson(response, 405, { error: 'Use POST to read the prompt json from the Kubernetes pod.' })
@@ -623,57 +623,66 @@ export async function getPromptJson(request: IncomingMessage, response:ServerRes
 
   let id: string | undefined
 
-  
-  const payload = await readRequestBody(request)
-  id = extractIdFromRequest(payload)
+  try {
+    const payload = await readRequestBody(request)
+    id = extractIdFromRequest(payload)
 
-  if (!id) return sendJson(response, 400, { error: 'A valid injection session ID is required.' })
-  
+    if (!id) return sendJson(response, 400, { error: 'A valid injection session ID is required.' })
+  } catch( error ) {
+    const httpError = error as HttpError
+    return sendJson(response, httpError.status || 503, { error: httpError.message || 'Could not get pod json' })
+  }
+
   const podname = sessionPodName(id)
 
-
-  const exec = new Exec(kubeConfig);
-  const stdoutStream = new PassThrough()
-  const stderrStream = new PassThrough()
-
-  let stdoutData = ''
-  let stderrData = ''
-
-  stdoutStream.on('data', (chunk) => {
-    stdoutData += chunk.toString('utf8');
-  })
-
-  stderrStream.on('data', (chunk) => {
-    stderrData += chunk.toString('utf8');
-  })
-  
-  const contents = new Promise((resolve, reject) => {
-    exec
-      .exec(
-        namespace,
-        podname,
-        "opencode",
-        ['cat', PROMPT_JSON_PATH],
-        stdoutStream,
-        stderrStream,
-        null,  // stdin not needed
-        false, // tty must be false to prevent terminal control characters
-        (status) => {
-          if (status.status === 'Success') {
-            try {
-              resolve(JSON.parse(stdoutData) as T);
-            } catch (err) {
-              reject(new Error(`Failed to parse JSON: ${(err as Error).message}`));
-            }
-          } else {
-            reject(new Error(`Command failed: ${stderrData || status.message}`));
-          }
+  try {
+    let output = "";
+    
+    const stdout = new Writable({
+        write(chunk, encoding, callback) {
+            output += chunk.toString();
+            callback();
         }
-      )
-      .catch(reject);
-  });
+    });
+
+    const contents = await new Promise<unknown[]>((resolve, reject) => {
+        exec.exec(
+            namespace,
+            podname,
+            "opencode",
+            ["cat", PROMPT_JSON_PATH],
+            stdout,
+            null,
+            null,
+            false,
+            (status) => {
+                if (status.status !== "Success") {
+                    reject(new Error(JSON.stringify(status)));
+                    return;
+                }
+
+                try {
+                    const records = output
+                        .split("\n")
+                        .filter(line => line.trim())
+                        .map(line => JSON.parse(line));
+
+                    resolve(records);
+                } catch (error) {
+                    reject(error);
+                }
+            }
+        ).catch(reject);
+    });
+
+    return sendJson(response, 200, { "prompt": contents })
+
+  } catch (error) {
+    const httpError = error as HttpError
+    console.error(`Failed to get json contents for pod ${podname}`, httpError)
+    return sendJson(response, httpError.status || 500, { error: httpError.message || `Could not get jsonl contents from pod ${podname}.` })
+  }
+}
 
   
 
-
-}

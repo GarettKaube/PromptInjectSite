@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url'
 
 import { sendJson } from './utils.ts'
 import { startInjectionSession, endInjectionSession, 
-  heartbeatInjectionSession, sweepInjectionPods, cleanUpAllPods, testKubeConnection } from './kubernetes.ts'
+  heartbeatInjectionSession, sweepInjectionPods, 
+  cleanUpAllPods, testKubeConnection, getPromptJson } from './kubernetes.ts'
 
 import { invokeOpenCode,  getInjectionDirectory} from './opencode.ts'
 
@@ -166,6 +167,11 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
       sendJson(response, kubeHealthy ? 200 : 503, {
         health: kubeHealthy
       });
+      return
+  }
+
+  if (pathname === "/api/getpromptjson") {
+      void getPromptJson(request, response)
       return
   }
     

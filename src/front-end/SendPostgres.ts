@@ -1,6 +1,24 @@
-import type { DirectPIDataRecord } from '../backend/postgres.ts'
+import type { PromptResponse } from "./invokegetPromptJson"
+import type { ToolCall } from "./InvokeRequest"
 
 
+export type DirectPIDataRecord = {
+    sessionid: string, 
+    time: Date,
+    task: string,
+    uned_prompt: string,
+
+    inj_prompt: string[], 
+    complete_prompt: string,
+    full_internal_prompt? : PromptResponse
+
+    // Must keep track of where the injected text is placed
+    inj_position_str: string[],
+
+    model: string, // Which docker image/model
+    model_output?: string,
+    model_tool_calls?: ToolCall[]
+}
 
 
 export async function sendPostgres(taskAttempt: DirectPIDataRecord): Promise<void> { 
