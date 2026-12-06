@@ -16,7 +16,7 @@ export async function readRequestBody(request: IncomingMessage): Promise<unknown
   let body = ''
   for await (const chunk of request) {
     body += chunk.toString()
-    if (body.length > 150_000) {
+    if (body.length > 10 * 1024 ** 2) {
       throw Object.assign(new Error('Prompt is too large.'), { status: 413 })
     }
   }
