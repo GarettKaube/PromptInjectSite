@@ -14,7 +14,7 @@ import { startInjectionSession, endInjectionSession,
 
 import { invokeOpenCode,  getInjectionDirectory} from './opencode.ts'
 
-import { writeJSONtoDB, verifyConnection } from './postgres.ts'
+import { writeJSONtoDB, verifyConnection, deleteAllPodReservations } from './postgres.ts'
 
 
 const scriptDirectory = fileURLToPath(new URL('.', import.meta.url))
@@ -194,6 +194,7 @@ cleanupTimer.unref()
 process.on("SIGINT", async () => {
   try {
     await cleanUpAllPods()
+    await deleteAllPodReservations()
     console.log("All pods cleaned up.")
     process.exit(0)
   } catch (error) {

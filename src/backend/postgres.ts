@@ -248,3 +248,9 @@ export async function getNumSessionsByIP(
   if (!rows[0]) throw new Error('getNumSessionsByIP returned no row.')
   return rows[0].session_count
 }
+
+export async function deleteAllPodReservations(): Promise<void> {
+  await pool.query<PodReservation>(
+    `DELETE FROM  injection_pod_reservations`
+  )
+}
