@@ -58,9 +58,17 @@ export default Plugin.define({
             const rawBody = await event.request.clone().text();
             const body = JSON.parse(rawBody);
 
-            console.log("Model:", body.model);
-            console.log("Number of messages:", body.messages?.length);
-            console.log("Number of tools:", body.tools?.length);
+            const record = {
+                requestId: randomUUID(),
+                sessionId: event.sessionID,
+                timestamp: new Date().toISOString(),
+                kind: event.kind,
+                body
+            };
+
+            const serialized = JSON.stringify(record) + "\n";
+
+            console.log("Serialized length:", serialized.length);
         });
     }
 });
