@@ -112,7 +112,7 @@ async function monitorServices(): Promise<void> {
 
 async function cleanReservations(): Promise<void> {
   try {
-    await cleanUpPodReservations()
+    void await cleanUpPodReservations()
   
   } catch (error) {
     console.error("Failed to clean pod reservations", error)

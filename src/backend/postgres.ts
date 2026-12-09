@@ -275,19 +275,16 @@ async function getActivePods(): Promise<string[]> {
 
 
 export async function cleanUpPodReservations(): Promise<void> {
-  
-  
   const active_pods = await getActivePods()
 
   const { rows } = await pool.query<{ podName: string, sessionId:string  }>(
     `SELECT 
-       podName
-       sessionId
+       pod_name as podName,
+       session_id as sessionId
      FROM injection_pod_reservations
-     WHERE status! = 'starting'
+     WHERE status != 'starting'
     `
   )
-  
   for (const pod of rows) {
     if (active_pods.includes(pod.podName)) {
         await deletePodReservation({
