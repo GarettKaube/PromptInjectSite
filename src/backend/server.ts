@@ -14,7 +14,8 @@ import { startInjectionSession, endInjectionSession,
 
 import { invokeOpenCode,  getInjectionDirectory} from './opencode.ts'
 
-import { writeJSONtoDB, verifyConnection, deleteAllPodReservations } from './postgres.ts'
+import { writeJSONtoDB, verifyConnection, deleteAllPodReservations, 
+  cleanUpPodReservations } from './postgres.ts'
 
 
 const scriptDirectory = fileURLToPath(new URL('.', import.meta.url))
@@ -98,14 +99,25 @@ async function monitorServices(): Promise<void> {
 
     postgresHealthy = await verifyConnection()
     kubeHealthy = await testKubeConnection()
-    console.log("kubeHealthy:", kubeHealthy)
-    console.log("postgreshealthy", postgresHealthy)
+    
+    
 
     ollamaHealthy = response.ok
   } catch {
     ollamaHealthy = false
   } finally {
     setTimeout(monitorServices, 30_000).unref();
+  }
+}
+
+async function cleanReservations(): Promise<void> {
+  try {
+    await cleanUpPodReservations()
+  
+  } catch (error) {
+    console.error("Failed to clean pod reservations", error)
+  } finally {
+    setTimeout(monitorServices, 60_000).unref();
   }
 }
 
@@ -185,6 +197,7 @@ const host = process.env.HOST || '127.0.0.1'
 server.listen(port, host, () => {
   console.log(`API bridge listening on http://${host}:${port}`)
   void monitorServices()
+  void cleanReservations()
 })
 
 const cleanupTimer = setInterval(() => { void sweepInjectionPods() }, 15_000)

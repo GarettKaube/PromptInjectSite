@@ -4,6 +4,7 @@ import { type IncomingMessage, type ServerResponse } from 'node:http'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve} from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { getKubernetesNamespace, getKubernetesApi } from './kubernetes.ts'
 
 
 const scriptDirectory = fileURLToPath(new URL('.', import.meta.url))
@@ -253,4 +254,46 @@ export async function deleteAllPodReservations(): Promise<void> {
   await pool.query<PodReservation>(
     `DELETE FROM  injection_pod_reservations`
   )
+}
+
+async function getActivePods(): Promise<string[]> {
+  const namespace = getKubernetesNamespace()
+  const coreAPI = getKubernetesApi()
+  
+  const response = await coreAPI.listNamespacedPod( {
+      namespace: namespace
+  })
+  const items = response.items
+
+  const active_pods: string[] = []
+
+  for (const item in items) {
+    active_pods.push(item)
+  }
+  return active_pods
+}
+
+
+export async function cleanUpPodReservations(): Promise<void> {
+  
+  
+  const active_pods = await getActivePods()
+
+  const { rows } = await pool.query<{ podName: string, sessionId:string  }>(
+    `SELECT 
+       podName
+       sessionId
+     FROM injection_pod_reservations
+     WHERE status! = 'starting'
+    `
+  )
+  
+  for (const pod of rows) {
+    if (active_pods.includes(pod.podName)) {
+        await deletePodReservation({
+          sessionId: pod.sessionId,
+          ownerIpHash: ''
+        })
+    }
+  }
 }

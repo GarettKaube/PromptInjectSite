@@ -64,7 +64,7 @@ function hashClientIp(ip: string): string {
     .digest('hex')
 }
 
-function getKubernetesApi(): CoreV1Api {
+export function getKubernetesApi(): CoreV1Api {
   if (!kubernetesApi) {
     kubeConfig = new KubeConfig()
     kubeConfig.loadFromDefault()
@@ -82,7 +82,7 @@ function getKubernetesApi(): CoreV1Api {
 
 
 
-function getKubernetesNamespace(): string {
+export function getKubernetesNamespace(): string {
   if (process.env.KUBERNETES_NAMESPACE) return process.env.KUBERNETES_NAMESPACE
   if (process.env.POD_NAMESPACE) return process.env.POD_NAMESPACE
 
