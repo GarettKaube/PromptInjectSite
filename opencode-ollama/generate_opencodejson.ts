@@ -87,7 +87,8 @@ const opencode = {
     { "action": "shell", "resource": "rm **/opencode.json", "effect": "deny"}
   ],
   "plugins": [
-        "/etc/opencode/plugins/prompt-logger"
+        "/etc/opencode/plugins/prompt-logger",
+        "/etc/opencode/plugins/customtools"
   ]
   
 }
