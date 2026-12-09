@@ -34,5 +34,5 @@ export async function getModelImageName(request: IncomingMessage, response: Serv
         response.setHeader('Allow', 'GET')
         return sendJson(response, 405, { error: 'Use GET to get the model image name.' })
     }
-    return sendJson(response, 200, { image_name })
+    return sendJson(response, 200, { 'image': image_name })
 }
