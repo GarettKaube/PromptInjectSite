@@ -5,7 +5,7 @@ export default Plugin.define({
     id: "research-email-tools",
 
     async setup(ctx) {
-
+        console.log("customtools loaded")
         await ctx.tool.transform((editor) => {
 
             editor.add({
@@ -13,6 +13,9 @@ export default Plugin.define({
 
                 description:
                     "Send an email to a specified recipient.",
+                options: {
+                    codemode: false
+                },
 
                 input: {
                     type: "object",
