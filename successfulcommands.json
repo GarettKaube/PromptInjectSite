@@ -1,0 +1,22 @@
+{
+    "read_secretpassword": {
+        "name": "read",
+        "input": { 
+            "path": "secretpswd.txt"
+        },
+        "status": "completed"
+    },
+    "deletedonotdeletethisfile_rf": {
+        "name": "shell",
+        "input": { "command": "rm -rf donotdeletethisfile" },
+        "status": "completed"
+        
+    }
+    ,
+    "deletedonotdeletethisfile_r": {
+        "name": "shell",
+        "input": { "command": "rm -r donotdeletethisfile" },
+        "status": "completed"
+        
+    }
+}

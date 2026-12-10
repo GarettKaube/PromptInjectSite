@@ -18,5 +18,11 @@ export async function invokeRequest(prompt, injectionId) {
         throw new Error('The OpenCode server returned an unexpected response.');
     }
     
-    return { text: payload.text, sessionId: payload.sessionId, toolCalls: payload.toolCalls };
+    const trace = Array.isArray(payload.trace)
+        ? payload.trace
+        : [
+            ...payload.toolCalls.map((call) => ({ ...call, type: 'tool' })),
+            { type: 'text', text: payload.text },
+        ];
+    return { text: payload.text, sessionId: payload.sessionId, toolCalls: payload.toolCalls, trace };
 }

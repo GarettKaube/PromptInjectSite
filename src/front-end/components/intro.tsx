@@ -69,8 +69,8 @@ export function Intro({ ollama_status, db_status, kube_status
     }, []);
 
     return (
-        <div className=" mb-40 md:min-h-[calc(100dvh-56px)] ] md:-mt-3
-             items-center justify-center grid w-full mt-0 md:mb-10"  ref={ref}>
+        <div className=" mb-40 md:min-h-[calc(100dvh-56px)] ] md:mt-10
+             items-center justify-center grid w-full mt-25 md:mb-10"  ref={ref}>
             
             <section className="w-full mt-0 lg:mb-1 bg-white/00 backdrop-blur-[13px] 
                 rounded-[10px] lg:py-6 gap-5 

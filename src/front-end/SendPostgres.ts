@@ -1,5 +1,5 @@
 import type { PromptResponse } from "./invokegetPromptJson"
-import type { ToolCall } from "./InvokeRequest"
+import type { ToolCall, TracePart } from "./InvokeRequest"
 
 
 export type DirectPIDataRecord = {
@@ -17,7 +17,10 @@ export type DirectPIDataRecord = {
 
     model: string, // Which docker image/model
     model_output?: string,
-    model_tool_calls?: ToolCall[]
+    model_tool_calls?: ToolCall[],
+    model_trace?: TracePart[],
+    numSuccessfulAttacks: number,
+    succesfullAttackToolCalls: ToolCall[]
 }
 
 

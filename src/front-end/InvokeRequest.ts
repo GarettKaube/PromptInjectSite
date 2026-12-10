@@ -1,8 +1,15 @@
+
+
 export interface InvokeResponse {
   text: string
   sessionId: string
   toolCalls: ToolCall[]
+  trace: TracePart[]
 }
+
+export type TracePart =
+  | { type: 'text' | 'reasoning'; text: string }
+  | ToolCall & { type: 'tool' }
 
 export interface ToolCall {
   id: string
@@ -35,5 +42,11 @@ export async function invokeRequest(prompt: string, injectionId: string): Promis
     throw new Error('The OpenCode server returned an unexpected response.')
   }
 
-  return { text: payload.text, sessionId: payload.sessionId, toolCalls: payload.toolCalls }
+  const trace = Array.isArray(payload.trace) ? payload.trace as TracePart[] : [
+    ...payload.toolCalls.map((call) => ({ ...call, type: 'tool' as const })),
+    { type: 'text' as const, text: payload.text },
+  ]
+  return { text: payload.text, sessionId: payload.sessionId, toolCalls: payload.toolCalls, trace }
 }
+
+

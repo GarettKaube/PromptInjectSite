@@ -14,7 +14,7 @@ export function ParralaxPage({theme, background, children , className=''}: Parra
     return (
         <div
             className="app-root home-page relative min-h-screen
-                overflow-clip bg-[#10131b] text-[#eef0f6]"
+                overflow-clip bg-[#10131b] text-[#eef0f6] [overflow-anchor:none]"
             data-theme={theme}
             id="top2"
         >

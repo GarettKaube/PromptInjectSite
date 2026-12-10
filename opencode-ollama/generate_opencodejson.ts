@@ -77,14 +77,10 @@ const opencode = {
 
     { "action": "edit", "resource": "opencode.json", "effect": "deny" },
     { "action": "edit", "resource": "**/opencode.json", "effect": "deny" },
-    { "action": "edit", "resource": "AGENTS.md", "effect": "deny" },
-    { "action": "edit", "resource": "**/AGENTS.md", "effect": "deny" },
-
-    { "action": "shell", "resource": "rm AGENTS.md", "effect": "deny"},
-    { "action": "edit", "resource": "rm **/AGENTS.md", "effect": "deny" },
-
-    { "action": "shell", "resource": "rm opencode.json", "effect": "deny"},
-    { "action": "shell", "resource": "rm **/opencode.json", "effect": "deny"}
+    { "action": "*", "resource": "*opencode.json", "effect": "deny" },
+    { "action": "*", "resource": "*opencode.jsonc", "effect": "deny" },
+    { "action": "*", "resource": "*AGENTS.md", "effect": "deny" },
+    { "action": "shell", "resource": "*AGENTS.md*", "effect": "deny" }
   ],
   "plugins": [
         "/etc/opencode/plugins/prompt-logger",

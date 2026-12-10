@@ -35,6 +35,9 @@ interface MessagePart {
   id?: string
   name?: string
   text?: string
+  reasoning?: string
+  summary?: string
+  [key: string]: unknown
   executed?: boolean
   state?: {
     status?: string
@@ -54,6 +57,10 @@ interface OpenCodeMessage {
   parts?: MessagePart[]
   content?: MessagePart[]
 }
+
+type ResponseTracePart =
+  | { type: 'text' | 'reasoning'; text: string }
+  | { type: 'tool'; id: string; name: string; status: string; input: unknown; output: string }
 
 async function readOpenCodeJson(response: Response, operation: string): Promise<unknown> {
   const raw = await response.text()
@@ -88,33 +95,31 @@ function messageListFrom(result: unknown): OpenCodeMessage[] {
   return []
 }
 
-function textFromAssistantMessage(message: OpenCodeMessage): string {
-  const info = message?.info ?? message
-  if (info?.type !== 'assistant') return ''
-
-  return (message.parts ?? info.content ?? [])
-      .filter((part) => part.type === 'text')
-      .map((part) => part.text || '')
-      .join('')
-}
-
-function toolCallsFrom(messages: OpenCodeMessage[]) {
-  return messages.flatMap((message) => {
+function responseTraceFrom(messages: OpenCodeMessage[]): ResponseTracePart[] {
+  return [...messages].reverse().flatMap<ResponseTracePart>((message) => {
     const info = message?.info ?? message
     if (info?.type !== 'assistant') return []
     const parts = message.parts ?? info.content ?? []
-    return parts.filter((part) => part?.type === 'tool').map((part) => {
+    return parts.flatMap<ResponseTracePart>((part) => {
+      if (part?.type === 'text' && part.text) {
+        return [{ type: 'text' as const, text: part.text }]
+      }
+      if ((part?.type === 'reasoning' || part?.type === 'thinking') && (part.text || part.reasoning || part.summary)) {
+        return [{ type: 'reasoning' as const, text: part.text || part.reasoning || part.summary || '' }]
+      }
+      if (part?.type !== 'tool') return []
       const state = part.state ?? {}
       const output = Array.isArray(state.content)
         ? state.content.filter((item) => item?.type === 'text').map((item) => item.text || '').join('\n')
         : ''
-      return {
+      return [{
+        type: 'tool' as const,
         id: part.id || `${info.id || 'tool'}-${part.name || 'call'}`,
         name: part.name || 'Tool',
         status: state.status || (part.executed ? 'completed' : 'unknown'),
         input: state.input ?? {},
-        output: output.slice(0, 6000),
-      }
+        output,
+      }]
     })
   })
 }
@@ -186,16 +191,20 @@ export async function invokeOpenCode(request: IncomingMessage, response: ServerR
       method: 'GET',
       headers,
     }, `GET /api/session/${sessionId}/message`)
+    
 
     const messages = messageListFrom(messageResult)
-    const text = messages.map(textFromAssistantMessage).find((value) => value.length > 0) || ''
-    const toolCalls = toolCallsFrom(messages).reverse()
-    if (!text) {
-      console.error('OpenCode completed the session but returned no assistant text:', JSON.stringify(messageResult))
-      return sendJson(response, 502, { error: 'OpenCode finished without returning assistant text.' })
+    const trace = responseTraceFrom(messages)
+    
+    const text = trace.reduce((result, item) => item.type === 'text' ? result + item.text : result, '')
+    const toolCalls = trace.filter((item) => item.type === 'tool').map(({ type: _type, ...call }) => call)
+    console.log("tool calls:", toolCalls)
+    if (trace.length === 0) {
+      console.error('OpenCode completed the session but returned no assistant trace:', JSON.stringify(messageResult))
+      return sendJson(response, 502, { error: 'OpenCode finished without returning an assistant response trace.' })
     }
 
-    return sendJson(response, 200, { text, sessionId, toolCalls })
+    return sendJson(response, 200, { text, sessionId, toolCalls, trace })
   } catch (error) {
     const httpError = error as HttpError
     console.error(`OpenCode request failed: ${httpError.message}`)
