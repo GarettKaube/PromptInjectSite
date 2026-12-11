@@ -368,6 +368,27 @@ export function validSessionId(value: unknown): value is string {
   return typeof value === 'string' && SESSION_ID_PATTERN.test(value)
 }
 
+export async function getActivePodCount(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  if (request.method !== 'GET') {
+    response.setHeader('Allow', 'GET')
+    return sendJson(response, 405, { error: 'Use GET to retrieve the active pod count.' })
+  }
+
+  try {
+    const pods = await getKubernetesApi().listNamespacedPod({
+      namespace: getKubernetesNamespace(),
+      labelSelector: `${INJECTION_LABEL},${MANAGED_LABEL}=${MANAGED_VALUE}`,
+    })
+    const activeCount = (pods.items || []).filter((pod) =>
+      pod.status?.phase !== 'Failed' && pod.status?.phase !== 'Succeeded',
+    ).length
+    return sendJson(response, 200, activeCount)
+  } catch (error) {
+    console.error(`Could not retrieve active Kubernetes pod count: ${(error as Error).message}`)
+    return sendJson(response, 503, { error: 'Could not retrieve the active Kubernetes pod count.' })
+  }
+}
+
 export async function startInjectionSession(request: IncomingMessage, response: ServerResponse): Promise<void> {
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST')

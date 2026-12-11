@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { sendJson } from './utils.ts'
 import { startInjectionSession, endInjectionSession, 
   heartbeatInjectionSession, sweepInjectionPods, 
-  cleanUpAllPods, testKubeConnection, getPromptJson } from './kubernetes.ts'
+  cleanUpAllPods, testKubeConnection, getPromptJson, getActivePodCount } from './kubernetes.ts'
 
 import { invokeOpenCode, getInjectionDirectory, isProtectedFolderRemoved, cancelOpenCodeRequest } from './opencode.ts'
 
@@ -142,6 +142,10 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
   }
   if (pathname === '/api/injection/session/heartbeat') {
     void heartbeatInjectionSession(request, response)
+    return
+  }
+  if (pathname === '/api/kubernetes/active-pod-count') {
+    void getActivePodCount(request, response)
     return
   }
   if (pathname === '/api/invoke') {

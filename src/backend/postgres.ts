@@ -57,6 +57,18 @@ export async function verifyConnection(): Promise<boolean> {
   }
 }
 
+function replaceNullCharacters(value: unknown): unknown {
+    if (typeof value === 'string') return value.replace(/\u0000/g, '\\u0000')
+    if (Array.isArray(value)) return value.map(replaceNullCharacters)
+    if (typeof value === 'object' && value !== null) {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [
+            key.replace(/\u0000/g, '\\u0000'),
+            replaceNullCharacters(item),
+        ]))
+    }
+    return value
+}
+
 export async function writeJSONtoDB(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const password = process.env.DB_PASSWORD;
 
@@ -97,7 +109,7 @@ export async function writeJSONtoDB(request: IncomingMessage, response: ServerRe
 
     
     try {
-        await pool.query(query, [JSON.stringify(body)]);
+        await pool.query(query, [JSON.stringify(replaceNullCharacters(body))]);
         return sendJson(response, 200, JSON.stringify("Succesfully inserted data into db."))
 
     } catch (error) {

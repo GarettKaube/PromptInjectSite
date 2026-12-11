@@ -421,7 +421,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
         await sendPostgres(record)
       }
       catch (requestError) {
-        setError(requestError instanceof Error ? requestError.message : 'Failed to place in DB.')
+        console.log("Failed to load record to db.")
       }
     }
   }

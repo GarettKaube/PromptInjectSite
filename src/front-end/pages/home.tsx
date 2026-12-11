@@ -9,6 +9,7 @@ import { ParralaxPage } from "../components/paralaxPage.tsx";
 import { Intro } from "../components/intro.tsx";
 import { invokeHealthCheck } from "../invokeGetHealth.ts";
 import { useLocation } from "react-router-dom";
+import { invokeGetActivePodCount } from "../invokeGetActivePodCount.ts";
 
 
 
@@ -262,6 +263,7 @@ export function Home({ theme, onToggleTheme }: HomeProps) {
   const [ollamaHealth, setOllamaHealth] = useState(false)
   const [dbHealth, setDBHealth] = useState(false)
   const [kubeHealth, setKubeHealth] = useState(false)
+  const [numPods, setNumPods ] = useState(0)
 
   const location = useLocation();
 
@@ -304,6 +306,13 @@ export function Home({ theme, onToggleTheme }: HomeProps) {
           setKubeHealth(kube_status)
         } catch (error) {
           console.error("kuberneteshealth status get failed", error)
+        }
+
+        try{
+          const num = await invokeGetActivePodCount()
+          setNumPods(num)
+        } catch (error) {
+          console.error("invokeGetActivePodCount status get failed", error)
         }
 
       }

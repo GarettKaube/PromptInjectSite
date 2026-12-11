@@ -279,7 +279,7 @@ export async function invokeOpenCode(request: IncomingMessage, response: ServerR
           : `OpenCode request timed out after ${REQUEST_TIMEOUT_MS} ms before a model session was created.`,
       })
     }
-    console.error(`OpenCode request failed: ${httpError.message}`)
+    console.error(`OpenCode request failed: ${httpError.message}`, error)
     return sendJson(response, httpError.status || 502, {
       error: httpError.message || 'Could not reach OpenCode. Check the server URL and that the server is running.',
     })
