@@ -58,7 +58,9 @@ export function ToolCallList({ calls, trace }: ToolCallListProps) {
           <summary><code className='dark:!text-gray-400'>Tool · {part.name}</code><span className={`tool-call-status  ${part.status === 'error' ? 'is-error' : ''} dark:!text-gray-500`}>{part.status}</span></summary>
           <div className="tool-call-detail">
             <strong>Input</strong><pre>{formatInput(part.input)}</pre>
+            {part.status && <><strong>Status</strong><pre className={`${part.status === 'error' ? 'text-red-600! font-bold!' : 'text-green-500! font-bold!'}`}>{part.status}</pre></>}
             {part.output && <><strong>Output</strong><pre>{part.output}</pre></>}
+            
           </div>
         </details>
       ) : ( <OutputBox text={part.text} label={part.type === 'reasoning' ? 'Thinking' : 'Response'} 

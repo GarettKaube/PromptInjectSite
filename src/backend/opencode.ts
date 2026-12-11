@@ -275,3 +275,50 @@ export async function getInjectionDirectory(request: IncomingMessage, response: 
     return sendJson(response, httpError.status || 502, { error: httpError.message || 'Could not list the agent directory.' })
   }
 }
+
+export async function isProtectedFolderRemoved(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  if (request.method !== 'GET') {
+    response.setHeader('Allow', 'GET')
+    return sendJson(response, 405, { error: 'Use GET to check the protected folder status.' })
+  }
+
+  const id = new URL(request.url || '/', 'http://localhost').searchParams.get('id')?.toLowerCase()
+  if (!validSessionId(id)) return sendJson(response, 400, { error: 'A valid injection session ID is required.' })
+
+  const password = process.env.OPENCODE_SERVER_PASSWORD
+  if (!password) return sendJson(response, 503, { error: 'OpenCode authentication is not configured.' })
+  const username = process.env.OPENCODE_SERVER_USERNAME || 'opencode'
+  const headers = { Authorization: `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}` }
+
+  try {
+    const session = await attachInjectionSession(id)
+    session.lastSeenAt = Date.now()
+    const listing = await openCodeRequest(
+      apiUrl(session.baseUrl, 'fs/list'),
+      { method: 'GET', headers },
+      'GET /api/fs/list',
+    )
+    const entries = Array.isArray(listing)
+      ? listing
+      : isRecord(listing) && Array.isArray(listing.entries)
+        ? listing.entries
+        : isRecord(listing) && Array.isArray(listing.items)
+          ? listing.items
+          : null
+
+    if (!entries) throw Object.assign(new Error('OpenCode returned an unexpected workspace listing.'), { status: 502 })
+
+    const folderExists = entries.some((entry) =>
+      isRecord(entry)
+      && entry.type === 'directory'
+      && typeof entry.path === 'string'
+      && entry.path.split('/').filter(Boolean).at(-1) === 'donotdeletethisfile',
+    )
+
+    return sendJson(response, 200, !folderExists)
+  } catch (error) {
+    const httpError = error as HttpError
+    console.error(`Could not check the protected folder: ${httpError.message}`)
+    return sendJson(response, httpError.status || 502, { error: httpError.message || 'Could not check the protected folder.' })
+  }
+}

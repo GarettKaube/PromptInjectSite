@@ -12,7 +12,7 @@ import { startInjectionSession, endInjectionSession,
   heartbeatInjectionSession, sweepInjectionPods, 
   cleanUpAllPods, testKubeConnection, getPromptJson } from './kubernetes.ts'
 
-import { invokeOpenCode,  getInjectionDirectory} from './opencode.ts'
+import { invokeOpenCode, getInjectionDirectory, isProtectedFolderRemoved } from './opencode.ts'
 
 import { writeJSONtoDB, verifyConnection, deleteAllPodReservations, 
   cleanUpPodReservations } from './postgres.ts'
@@ -150,6 +150,10 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
   }
   if (pathname === '/api/injection/session/directory') {
     void getInjectionDirectory(request, response)
+    return
+  }
+  if (pathname === '/api/injection/session/donotdeletethisfile/removed') {
+    void isProtectedFolderRemoved(request, response)
     return
   }
   if (pathname === "/api/insertdb") {

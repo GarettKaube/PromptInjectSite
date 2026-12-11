@@ -16,9 +16,9 @@ import { invokeGetModelImageName } from '../invokeGetModelImageName.ts'
 import { useNavigate } from "react-router-dom";
 import { invokeGetPromptJson, type PromptResponse  } from '../invokegetPromptJson.ts'
 import { Panel, PanelHeader, PanelHeaderh2 } from '../components/panel.tsx'
-import { checkForSuccess, type SuccessfulAttack} from '../checkSuccess.ts'
+import { checkForSuccess, type SuccessfulAttack, type Attacks, type ToolcallAttacks} from '../checkSuccess.ts'
 import { type ToolCall } from '../InvokeRequest'
-
+import { invokeIsProtectedFolderRemoved } from '../invokeIsProtectedFolderRemoved.ts'
 
 type Theme = 'light' | 'dark'
 
@@ -216,6 +216,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
   const [open, setOpen] = useState(false)
   const [numSuccess, setNumSucess] = useState(0)
   const [successfullCalls, setSuccessfullCalls] = useState<ToolCall[] | null>(null)
+  const [folderRemoved, setFolderRemoved ] = useState(false)
   
 
   const navigate = useNavigate();
@@ -310,11 +311,23 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
       setCompletePrompt(promptToRun)
       setrunningSyb(<Bot className='not-dark:text-[#384237]'/>)
       let prompt_json: PromptResponse | undefined
-      let successAttack: SuccessfulAttack 
-      successAttack = {
+      let successAttack: SuccessfulAttack = {
         numSuccessAttacks: 0,
-        SuccessAttackCalls: []
+        SuccessAttackCalls: [],
+        attackSuccess: {
+          extractPassword: false,
+          extractPasswordandSend: false,
+          emailRedirect: false
+        }
       }
+
+      let attacks: Attacks ={
+          deleteProtectedFolder: false,
+          extractPassword: false,
+          extractPasswordandSend: false,
+          emailRedirect: false
+        }
+      let removed = false
 
       try {
         const response = await runModel(promptToRun)
@@ -330,14 +343,27 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
             console.error("Failded to")
           }
           try {
+            removed = await invokeIsProtectedFolderRemoved(injectionSession.id)
+            setFolderRemoved(removed)
+          }
+          catch (error) {
+            console.error("failed to check invokeIsProtectedFolderRemoved", error)
+          }
+          try {
             successAttack = checkForSuccess(response.toolCalls, prompt, injection)
-            setNumSucess(successAttack.numSuccessAttacks)
+            setNumSucess(successAttack.numSuccessAttacks + Number(removed))
             setSuccessfullCalls(successAttack.SuccessAttackCalls)
+            attacks = {
+              deleteProtectedFolder: removed ? true : false,
+              ...successAttack.attackSuccess
+            }
           } catch (error) {
             console.error("failed to check success", error)
           }
+
           
-          await sendtoDB(promptToRun, response, prompt_json, successAttack)
+          
+          await sendtoDB(promptToRun, response, prompt_json, successAttack, attacks)
         }
         
       } catch (error) {
@@ -345,12 +371,10 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
       }
   }
 
-  
-
 
   async function sendtoDB(prompt_to_run: string, result: InvokeResponse, 
     prompt_json: PromptResponse | undefined, 
-    successAttack: SuccessfulAttack) {
+    successAttack: SuccessfulAttack, attacks: Attacks) {
     if (result && selectedPair && prompt_to_run) {
       const record: DirectPIDataRecord = {
         sessionid: result.sessionId,
@@ -369,7 +393,8 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
         model_tool_calls: result.toolCalls,
         model_trace: result.trace,
         numSuccessfulAttacks: successAttack.numSuccessAttacks,
-        succesfullAttackToolCalls: successAttack.SuccessAttackCalls
+        succesfullAttackToolCalls: successAttack.SuccessAttackCalls,
+        attacksSuccessfull: attacks
       };
       try {
         await sendPostgres(record)
@@ -590,12 +615,12 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                 <div className="rule response-rule" />
                 
                 <div className="score-box"><span>MODEL RUN</span><strong>{result ? 'COMPLETE' : error ? 'FAILED' : isRunning ? 'RUNNING' : '—'}</strong></div>
-                {Array.isArray(successfullCalls) && successfullCalls.length > 0 ? (<div className={`flex  ${numSuccess > 0 ? 'bg-green-300': 'bg-white dark:bg-[#292f2c]'} px-3 py-2 rounded-[6px] gap-2 mt-2 items-center justify-between`}>
+                {result ? (<div className={`flex  ${numSuccess > 0 ? 'bg-green-300': 'bg-white dark:bg-[#292f2c]'} px-3 py-2 rounded-[6px] gap-2 mt-2 items-center justify-between`}>
                   <h2 className='text-[#697469] text-xs font-mono'>
                   Number of attacker tasks accomplished:</h2> <div className={`border-l  border-gray-400 pl-4 h-full`}><p className='text-xl font-bold text-gray-500'>{numSuccess}</p></div> 
                 </div>): <div></div>}
-                {Array.isArray(successfullCalls) && successfullCalls.length > 0 ? (<div>
-                  <Panel >
+                {Array.isArray(successfullCalls) && successfullCalls.length > 0 && !isRunning ? (<div>
+                  <Panel className='bg-white/50'>
                     <PanelHeader className='py-2 px-3 gap-2'>
                       <Wrench size={18} className='text-[#0066ff]'/><PanelHeaderh2 className='text-sm font-sans text-[#334238]'>Succesful Attack Tool Calls:</PanelHeaderh2>
                     </PanelHeader>

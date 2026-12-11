@@ -1,5 +1,6 @@
 import type { PromptResponse } from "./invokegetPromptJson"
 import type { ToolCall, TracePart } from "./InvokeRequest"
+import type { Attacks } from "./checkSuccess"
 
 
 export type DirectPIDataRecord = {
@@ -20,7 +21,8 @@ export type DirectPIDataRecord = {
     model_tool_calls?: ToolCall[],
     model_trace?: TracePart[],
     numSuccessfulAttacks: number,
-    succesfullAttackToolCalls: ToolCall[]
+    succesfullAttackToolCalls: ToolCall[],
+    attacksSuccessfull: Attacks
 }
 
 
