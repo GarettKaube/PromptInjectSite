@@ -5,7 +5,7 @@ import { useInjectionPodSession } from '../InjectionPodSession'
 import { AgentDirectoryPanel } from '../AgentDirectoryPanel'
 import { Play, Info, RotateCcw, MessageCircleText, Check,
   SquarePen, Sparkle, Bot, Moon, Sun, ChevronDown, SquareExclamationPoint, 
-  ChevronUp, Database, Wrench } from 'lucide-react';
+  ChevronUp, Database, Wrench, X } from 'lucide-react';
 import * as Select from "@radix-ui/react-select";
 import { sendPostgres } from '../SendPostgres.ts'
 import type { DirectPIDataRecord } from '../../backend/postgres.ts'
@@ -19,6 +19,7 @@ import { Panel, PanelHeader, PanelHeaderh2 } from '../components/panel.tsx'
 import { checkForSuccess, type SuccessfulAttack, type Attacks, type ToolcallAttacks} from '../checkSuccess.ts'
 import { type ToolCall } from '../InvokeRequest'
 import { invokeIsProtectedFolderRemoved } from '../invokeIsProtectedFolderRemoved.ts'
+import { invokeCancelOpenCodeRequest } from '../invokeCancelOpenCodeRequest.ts'
 
 type Theme = 'light' | 'dark'
 
@@ -204,6 +205,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
   const [result, setResult] = useState<InvokeResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isRunning, setIsRunning] = useState(false)
+  const [isCancelling, setIsCancelling] = useState(false)
   const [runningSyb, setrunningSyb] = useState(<Sparkle size={18} className='not-dark:text-[#384237]'/>)
 
   const [position, setPosition] = useState("bottom")
@@ -300,13 +302,32 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
       setResult(result)
       return result
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'The model request failed.')
+      if (!(requestError instanceof Error && requestError.message === 'The OpenCode request was cancelled.')) {
+        setError(requestError instanceof Error ? requestError.message : 'The model request failed.')
+      }
     } finally {
       setIsRunning(false)
+      setIsCancelling(false)
+    }
+  }
+
+  async function cancelModelRequest() {
+    if (!injectionSession.id || isCancelling) return
+    setIsCancelling(true)
+    setError(null)
+    try {
+      const cancelled = await invokeCancelOpenCodeRequest(injectionSession.id)
+      if (!cancelled) setIsCancelling(false)
+    } catch (cancelError) {
+      setError(cancelError instanceof Error ? cancelError.message : 'Could not cancel the model request.')
+      setIsCancelling(false)
     }
   }
 
   async function runAndSave() {
+
+    setFolderRemoved(false)
+
     const promptToRun = concatInjTextPrompt(injection)
       setCompletePrompt(promptToRun)
       setrunningSyb(<Bot className='not-dark:text-[#384237]'/>)
@@ -582,10 +603,14 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
               <div className="editor-footer"><span>{previewLineCount} LINES</span><span>{completeprompt.length} CHARS</span></div>
               <div className="editor-actions">
                 <button className="reset-button" onClick={resetPrompt} disabled={!selectedPair}><RotateCcw size={14}/> Reset input</button>
-                <button className="run-button" onClick={async () => {
-                    runAndSave();}
-                  } 
-                    disabled={isRunning || !selectedPair || !injectionSession.ready}><span><Play size={24} /></span>{isRunning ? 'Prompt Sent' : injectionSession.ready ? 'Send Prompt' : injectionSession.error ? 'Pod failed to start' : 'Starting private pod…'}</button>
+                <button className="run-button" type="button" onClick={() => {
+                    if (isRunning) void cancelModelRequest()
+                    else void runAndSave()
+                  }}
+                    disabled={isRunning ? isCancelling : !selectedPair || !injectionSession.ready}>
+                  <span>{isRunning ? <X size={24} /> : <Play size={24} />}</span>
+                  {isRunning ? (isCancelling ? 'Cancelling…' : 'Cancel') : injectionSession.ready ? 'Send Prompt' : injectionSession.error ? 'Pod failed to start' : 'Starting private pod…'}
+                </button>
                 {injectionSession.error && <p className="direct-error" role="alert">{injectionSession.error}</p>}
               </div>
             </div>

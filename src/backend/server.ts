@@ -12,7 +12,7 @@ import { startInjectionSession, endInjectionSession,
   heartbeatInjectionSession, sweepInjectionPods, 
   cleanUpAllPods, testKubeConnection, getPromptJson } from './kubernetes.ts'
 
-import { invokeOpenCode, getInjectionDirectory, isProtectedFolderRemoved } from './opencode.ts'
+import { invokeOpenCode, getInjectionDirectory, isProtectedFolderRemoved, cancelOpenCodeRequest } from './opencode.ts'
 
 import { writeJSONtoDB, verifyConnection, deleteAllPodReservations, 
   cleanUpPodReservations } from './postgres.ts'
@@ -146,6 +146,10 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
   }
   if (pathname === '/api/invoke') {
     void invokeOpenCode(request, response)
+    return
+  }
+  if (pathname === '/api/invoke/cancel') {
+    void cancelOpenCodeRequest(request, response)
     return
   }
   if (pathname === '/api/injection/session/directory') {

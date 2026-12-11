@@ -32,7 +32,7 @@ function AboutPanel() {
       </header>
       
       <div className="about-panel-content">
-        <p className="about-overview text-[#ffffff] dark:text-[#aab1c0] text-base">Welcome to PISandbox! This website is a research project at the University of Calgary for exploring how language models respond to prompt injection. Users can change an instruction or the material a model is asked to process, then observe whether the model follows the intended task or is redirected toward a malicious or otherwise unintended action. The examples and resulting model responses help build a dataset for studying prompt injection and model behavior.</p>
+        <p className="about-overview text-[#ffffff] dark:text-[#aab1c0] text-base">Welcome to AgentOverride! This website is a research project at the University of Calgary for exploring how language models respond to prompt injection. Users can change an instruction or the material a model is asked to process, then observe whether the model follows the intended task or is redirected toward a malicious or otherwise unintended action. The examples and resulting model responses help build a dataset for studying prompt injection and model behavior.</p>
         <section className="about-type-panel mb-4 " aria-labelledby="direct-pi-heading">
             <h3 className=" text-xl text-gray-800 dark:text-gray-200 font-sans font-bold mb-3">What you will do:</h3>
             <p className="text-[#657064] text-base dark:text-[#aab1c0]">

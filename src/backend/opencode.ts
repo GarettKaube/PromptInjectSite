@@ -12,6 +12,16 @@ const root = basename(scriptDirectory) === 'dist-server' ? resolve(scriptDirecto
 const distDirectory = resolve(root, 'dist')
 const environmentFile = resolve(root, '.env')
 const REQUEST_TIMEOUT_MS = 600_000
+const CANCEL_TIMEOUT_MS = 15_000
+
+interface ActiveOpenCodeRequest {
+  sessionId?: string
+  baseUrl?: string
+  headers?: Record<string, string>
+  cancelRequested: boolean
+}
+
+const activeOpenCodeRequests = new Map<string, Set<ActiveOpenCodeRequest>>()
 
 
 
@@ -82,9 +92,35 @@ async function readOpenCodeJson(response: Response, operation: string): Promise<
 async function openCodeRequest(url: URL, options: RequestInit, operation: string): Promise<unknown> {
   const response = await fetch(url, {
     ...options,
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: options.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   })
   return readOpenCodeJson(response, operation)
+}
+
+async function interruptOpenCodeSession(activeRequest: ActiveOpenCodeRequest): Promise<void> {
+  if (!activeRequest.sessionId || !activeRequest.baseUrl || !activeRequest.headers) return
+  await openCodeRequest(
+    apiUrl(activeRequest.baseUrl, `session/${encodeURIComponent(activeRequest.sessionId)}/interrupt`),
+    { method: 'POST', headers: activeRequest.headers, signal: AbortSignal.timeout(CANCEL_TIMEOUT_MS) },
+    `POST /api/session/${activeRequest.sessionId}/interrupt`,
+  )
+}
+
+function isRequestTimeout(error: unknown): boolean {
+  return isRecord(error) && error.name === 'TimeoutError'
+}
+
+function registerActiveRequest(injectionId: string, activeRequest: ActiveOpenCodeRequest): void {
+  const requests = activeOpenCodeRequests.get(injectionId) ?? new Set<ActiveOpenCodeRequest>()
+  requests.add(activeRequest)
+  activeOpenCodeRequests.set(injectionId, requests)
+}
+
+function unregisterActiveRequest(injectionId: string, activeRequest: ActiveOpenCodeRequest): void {
+  const requests = activeOpenCodeRequests.get(injectionId)
+  if (!requests) return
+  requests.delete(activeRequest)
+  if (requests.size === 0) activeOpenCodeRequests.delete(injectionId)
 }
 
 function messageListFrom(result: unknown): OpenCodeMessage[] {
@@ -156,11 +192,18 @@ export async function invokeOpenCode(request: IncomingMessage, response: ServerR
 
   const authorization = `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`
   const headers = { Authorization: authorization, 'Content-Type': 'application/json' }
+  const injectionId = payload.injectionId.toLowerCase()
+  const activeRequest: ActiveOpenCodeRequest = { cancelRequested: false }
+  registerActiveRequest(injectionId, activeRequest)
 
   try {
-    const injectionSession = await attachInjectionSession(payload.injectionId.toLowerCase())
+    const injectionSession = await attachInjectionSession(injectionId)
     const baseUrl = injectionSession.baseUrl
     injectionSession.lastSeenAt = Date.now()
+
+    if (activeRequest.cancelRequested) {
+      return sendJson(response, 409, { error: 'The OpenCode request was cancelled.' })
+    }
 
     const created = await openCodeRequest(apiUrl(baseUrl, 'session'), {
       method: 'POST',
@@ -174,6 +217,13 @@ export async function invokeOpenCode(request: IncomingMessage, response: ServerR
       return sendJson(response, 502, { error: 'OpenCode returned a session without an ID.' })
     }
 
+    activeRequest.sessionId = sessionId
+    activeRequest.baseUrl = baseUrl
+    activeRequest.headers = headers
+    if (activeRequest.cancelRequested) {
+      return sendJson(response, 409, { error: 'The OpenCode request was cancelled.' })
+    }
+
     // V2 admits the prompt into the session inbox. The response confirms
     // admission; the wait endpoint blocks until the agent loop is idle.
     await openCodeRequest(apiUrl(baseUrl, `session/${encodeURIComponent(sessionId)}/prompt`), {
@@ -182,10 +232,19 @@ export async function invokeOpenCode(request: IncomingMessage, response: ServerR
       body: JSON.stringify({ text: payload.prompt, delivery: 'steer', resume: true }),
     }, `POST /api/session/${sessionId}/prompt`)
 
+    if (activeRequest.cancelRequested) {
+      await interruptOpenCodeSession(activeRequest)
+      return sendJson(response, 409, { error: 'The OpenCode request was cancelled.' })
+    }
+
     await openCodeRequest(apiUrl(baseUrl, `experimental/session/${encodeURIComponent(sessionId)}/wait`), {
       method: 'POST',
       headers,
     }, `POST /api/experimental/session/${sessionId}/wait`)
+
+    if (activeRequest.cancelRequested) {
+      return sendJson(response, 409, { error: 'The OpenCode request was cancelled.' })
+    }
 
     const messageResult = await openCodeRequest(apiUrl(baseUrl, `session/${encodeURIComponent(sessionId)}/message?order=desc&limit=20`), {
       method: 'GET',
@@ -207,10 +266,59 @@ export async function invokeOpenCode(request: IncomingMessage, response: ServerR
     return sendJson(response, 200, { text, sessionId, toolCalls, trace })
   } catch (error) {
     const httpError = error as HttpError
+    if (isRequestTimeout(error)) {
+      try {
+        await interruptOpenCodeSession(activeRequest)
+      } catch (interruptError) {
+        console.error(`Could not interrupt timed-out OpenCode session ${activeRequest.sessionId || '(not created)'}: ${(interruptError as Error).message}`)
+        return sendJson(response, 504, { error: `OpenCode request timed out after ${REQUEST_TIMEOUT_MS} ms, but session cancellation failed.` })
+      }
+      return sendJson(response, 504, {
+        error: activeRequest.sessionId
+          ? `OpenCode request timed out after ${REQUEST_TIMEOUT_MS} ms; session cancellation was sent.`
+          : `OpenCode request timed out after ${REQUEST_TIMEOUT_MS} ms before a model session was created.`,
+      })
+    }
     console.error(`OpenCode request failed: ${httpError.message}`)
     return sendJson(response, httpError.status || 502, {
       error: httpError.message || 'Could not reach OpenCode. Check the server URL and that the server is running.',
     })
+  } finally {
+    unregisterActiveRequest(injectionId, activeRequest)
+  }
+}
+
+export async function cancelOpenCodeRequest(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'POST')
+    return sendJson(response, 405, { error: 'Use POST to cancel an OpenCode request.' })
+  }
+
+  let payload: unknown
+  try {
+    payload = await readRequestBody(request)
+  } catch (error) {
+    const httpError = error as HttpError
+    return sendJson(response, httpError.status || 400, { error: httpError.message })
+  }
+  if (!isRecord(payload) || !validSessionId(payload.injectionId)) {
+    return sendJson(response, 400, { error: 'A valid injection session ID is required.' })
+  }
+
+  const injectionId = payload.injectionId.toLowerCase()
+  try {
+    const activeRequests = [...(activeOpenCodeRequests.get(injectionId) ?? [])]
+    if (activeRequests.length === 0) return sendJson(response, 200, false)
+
+    await Promise.all(activeRequests.map(async (activeRequest) => {
+      activeRequest.cancelRequested = true
+      await interruptOpenCodeSession(activeRequest)
+    }))
+    return sendJson(response, 200, true)
+  } catch (error) {
+    const httpError = error as HttpError
+    console.error(`Could not cancel OpenCode request: ${httpError.message}`)
+    return sendJson(response, httpError.status || 502, { error: httpError.message || 'Could not cancel the OpenCode request.' })
   }
 }
 
