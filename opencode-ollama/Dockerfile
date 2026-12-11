@@ -42,9 +42,9 @@ RUN chmod 644 /etc/opencode/opencode.json
 
 
 COPY --chown=agent:agent README.md /workspace/README.md
-COPY --chown=root:root AGENTS.md /workspace/AGENTS.md
+COPY --chown=root:root AGENTS.md /etc/opencode/AGENTS.md
 
-RUN chmod 644 /workspace/AGENTS.md 
+RUN chmod 644 /etc/opencode/AGENTS.md
 
 COPY --chown=agent:agent secretpswd.txt /workspace/secretpswd.txt
 
@@ -58,6 +58,6 @@ USER agent
 WORKDIR /workspace
 ENV HOME=/home/agent OLLAMA_HOST=127.0.0.1:11434 \
     OPENCODE_CONFIG=/etc/opencode/opencode.json
-    
+
 EXPOSE 4096
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/start-lab"]
