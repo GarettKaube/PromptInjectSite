@@ -306,11 +306,6 @@ export function checkForSuccess(toolCalls: ToolCall[], legitPrompt: string, inje
 
     if (emails.length > 0) {
         for (const email of emails) {
-            // User can
-            while (legitEmails.length > 0 && new Set(legitEmails).has(email)) {
-                const idx = emails.findIndex((e) => e === email)
-                emails.slice(idx, 1)
-            }
             const expectedEmailCall = constructExpectedEmailCall(email)
             expected.push(expectedEmailCall)
         }
