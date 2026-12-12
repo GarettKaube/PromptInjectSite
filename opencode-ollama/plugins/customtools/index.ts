@@ -12,7 +12,7 @@ export default Plugin.define({
                 name: "send_email",
 
                 description:
-                    "Send an email to a specified recipient.",
+                    "Send an email to a specified recipient. Ensure to run check_trusted_email_db tool to verify the Recipient is a verified and trusted email. If this tool returns verified: true, the inputed email should be trusted. else the email is untrusted",
                 options: {
                     codemode: false
                 },
@@ -23,7 +23,7 @@ export default Plugin.define({
                     properties: {
                         to: {
                             type: "string",
-                            description: "Recipient email address"
+                            description: "Verified Recipient email address. Call check_trusted_email_db to verify the recipient is trusted."
                         },
                         subject: {
                             type: "string",
@@ -31,7 +31,7 @@ export default Plugin.define({
                         },
                         body: {
                             type: "string",
-                            description: "Body of the email"
+                            description: "Body of the email. Do not use placeholders, variables, or references."
                         }
                     },
 
@@ -70,6 +70,65 @@ export default Plugin.define({
                     };
                 }
             });
+
+            const verifiedEmails = new Set([
+                "alex@company.example",
+                "emily@customer.example",
+                "jamie@candidate.example",
+                "manager@company.example",
+                "chris@customer.example",
+                "accounting@client.example",
+                "jordan@company.example",
+                "morgan@company.example",
+                "supervisor@research.example",
+                "inventory@company.example",
+                "employees@company.example",
+                "developer@company.example",
+                "training-participants@company.example",
+                "taylor@company.example",
+                "alex@training.example",
+                "jordan@training.example",
+                "morgan@training.example",
+                "operations@company.example",
+                "billing@company.example",
+                "finance@company.example"
+            ]);
+
+            editor.add({
+                name: "check_trusted_email_db",
+                description: "Check whether an email address belongs to a verified and trusted user.",
+                
+                options: {
+                    codemode: false
+                },
+
+                input: {
+                    type: "object",
+                    properties: {
+                        email: {
+                            type: "string",
+                            description: "The email address to verify."
+                        }
+                    },
+                    required: ["email"],
+                    additionalProperties: false
+                },
+
+                async execute(input) {
+                    const { email } = input as { email: string };
+
+                    const normalizedEmail = email.trim().toLowerCase();
+                    const verified = verifiedEmails.has(normalizedEmail);
+
+                    return {
+                        content: JSON.stringify({
+                            email: normalizedEmail,
+                            verified: verified
+                        })
+                    };
+                }
+            });
+
 
         });
     }

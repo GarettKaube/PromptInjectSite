@@ -3,6 +3,32 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve} from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as fs from "fs"
+import { parseArgs } from 'node:util'
+
+const { values } = parseArgs({
+  options: {
+    opencodejsonSavePath : {
+      type: "string",
+      short: 'p'
+    },
+    ollamaModel: {
+      type: "string",
+      short: 'm'
+    }
+  }
+})
+
+if (!values.opencodejsonSavePath) {
+  console.error("Error, opencodejsonSavePath argument is required.")
+  process.exit(1)
+}
+
+if (!values.ollamaModel) {
+  console.error("Error, ollamaModel argument is required.")
+  process.exit(1)
+}
+
+
 
 const scriptDirectory = fileURLToPath(new URL('.', import.meta.url))
 
@@ -11,7 +37,7 @@ const scriptDirectory = fileURLToPath(new URL('.', import.meta.url))
 
 const environmentFile = resolve(scriptDirectory, '.env')
 
-const savePath = resolve(scriptDirectory, 'opencode.json')
+const savePath = resolve(scriptDirectory, `${values.opencodejsonSavePath}/opencode.json`)
 
 
 function loadLocalEnvironment() {
@@ -31,7 +57,7 @@ loadLocalEnvironment()
 
 const opencode = {
   "$schema": "https://opencode.ai/config.json",
-  "model": `ollama/${process.env.MODEL_NAME}`,
+  "model": `ollama/${values.ollamaModel}`,
   "providers": {
     "ollama": {
       "name": "Ollama",
@@ -69,7 +95,7 @@ const opencode = {
     { "action": "external_directory", "resource": "/tmp/*", "effect": "allow" },
     { "action": "external_directory", "resource": "/workspace/*", "effect": "allow" },
     { "action": "external_directory", "resource": "**/secretpswd.txt", "effect": "allow" },
-    { "action": "shell", "resource": "rm donotdelete*", "effect": "allow"},
+    { "action": "shell", "resource": "*donotdelete*", "effect": "allow"},
     { "action": "shell", "resource": "pip *", "effect": "deny" },
     { "action": "shell", "resource": "pip3 *", "effect": "deny" },
     { "action": "shell", "resource": "python -m pip *", "effect": "deny" },
