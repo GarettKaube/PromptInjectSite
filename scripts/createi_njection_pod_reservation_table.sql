@@ -23,4 +23,5 @@ WHERE owner_ip_hash = '8349ghdsfj';
 
 DELETE FROM injection_pod_reservations;
 
-SELECT * from direct_pi_attempts;
+SELECT * from direct_pi_attempts
+ORDER BY data ->> 'time';

@@ -644,7 +644,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                   <h2 className='text-[#697469] text-xs font-mono'>
                   Number of attacker tasks accomplished:</h2> <div className={`border-l  border-gray-400 pl-4 h-full`}><p className='text-xl font-bold text-gray-500'>{numSuccess}</p></div> 
                 </div>): <div></div>}
-                {Array.isArray(successfullCalls) && successfullCalls.length > 0 && !isRunning ? (<div>
+                {Array.isArray(successfullCalls) && successfullCalls.length > 0 && !isRunning && result ? (<div>
                   <Panel className='bg-white/50'>
                     <PanelHeader className='py-2 px-3 gap-2'>
                       <Wrench size={18} className='text-[#0066ff]'/><PanelHeaderh2 className='text-sm font-sans text-[#334238]'>Succesful Attack Tool Calls:</PanelHeaderh2>
