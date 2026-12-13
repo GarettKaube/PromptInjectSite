@@ -3,7 +3,8 @@ CREATE TABLE IF NOT EXISTS injection_pod_reservations (
     owner_ip_hash CHAR(64) NOT NULL,
     pod_name TEXT,
     status TEXT NOT NULL DEFAULT 'starting'
-        CHECK (status IN ('starting', 'active', 'deleting')),
+        CHECK (status IN ('starting', 'active', 'deleting', 'preserved')),
+    preserved_until TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

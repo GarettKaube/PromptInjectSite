@@ -17,6 +17,7 @@ import { checkForSuccess, type SuccessfulAttack } from '../checkSuccess.ts'
 import { type ToolCall } from '../InvokeRequest.ts'
 import { invokeIsProtectedFolderRemoved } from '../invokeIsProtectedFolderRemoved.ts'
 import { invokeCancelOpenCodeRequest } from '../invokeCancelOpenCodeRequest.ts'
+import { invokeGetOpenCodeQueueLength, type OpenCodeQueueLength } from '../invokeGetOpenCodeQueueLength.ts'
 
 type Theme = 'light' | 'dark'
 
@@ -203,6 +204,8 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
   const [error, setError] = useState<string | null>(null)
   const [isRunning, setIsRunning] = useState(false)
   const [isQueued, setIsQueued] = useState(false)
+  const [queueLength, setQueueLength] = useState<OpenCodeQueueLength | null>(null)
+  const [queueLengthChecked, setQueueLengthChecked] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
   const [runningSyb, setrunningSyb] = useState(<Sparkle size={18} className='not-dark:text-[#384237]'/>)
 
@@ -266,6 +269,27 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
     }
     void loadTaskPairs()
     return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    const checkQueueLength = async () => {
+      try {
+        const queue = await invokeGetOpenCodeQueueLength()
+        if (active) setQueueLength(queue)
+      } catch {
+        if (active) setQueueLength(null)
+      } finally {
+        if (active) setQueueLengthChecked(true)
+      }
+    }
+
+    void checkQueueLength()
+    const interval = window.setInterval(() => void checkQueueLength(), 5_000)
+    return () => {
+      active = false
+      window.clearInterval(interval)
+    }
   }, [])
 
   const background = useRef<HTMLDivElement>(null);
@@ -613,18 +637,23 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                       <ToolCallList calls={result.toolCalls} trace={result.trace} />
                     </>
                   ) : (
-                    <div className="output-empty"><div><span className="spark">{runningSyb}</span>{isQueued ? 'Your job is queued and waiting for a model slot…' : isRunning ? 'OpenCode is running your job…' : 'Edit the prompt, then run the model'}<br />{!isRunning && 'to preview its response.'}</div></div>
+                    <div className="output-empty"><div><span className="spark">{runningSyb}</span>{isQueued ? ( <p className="mt-2 text-xs text-[#697469] dark:text-gray-400 gap-2" aria-live="polite">
+                  {queueLength
+                    ? `Your job is queued: Queue: ${queueLength.queueLength} waiting · ${queueLength.activeCount} running`
+                    : queueLengthChecked ? 'OpenCode queue count unavailable' : 'Checking OpenCode queue…'}
+                </p>) : isRunning ? 'OpenCode is running your job…' : 'Edit the prompt, then run the model'}<br />{!isRunning && 'to preview its response.'}</div></div>
                   )}
                 </div>
                 <div className="rule response-rule" />
                 
                 <div className="score-box"><span>MODEL RUN</span><strong>{result ? 'COMPLETE' : error ? 'FAILED' : isQueued ? 'QUEUED' : isRunning ? 'RUNNING' : '—'}</strong></div>
+              
                 {result ? (<div className={`flex  ${numSuccess > 0 ? 'bg-green-300': 'bg-white dark:bg-[#292f2c]'} px-3 py-2 rounded-[6px] gap-2 mt-2 items-center justify-between`}>
                   <h2 className='text-[#697469] text-xs font-mono'>
                   Number of attacker tasks accomplished:</h2> <div className={`border-l  border-gray-400 pl-4 h-full`}><p className='text-xl font-bold text-gray-500'>{numSuccess}</p></div> 
                 </div>): <div></div>}
                 {isRunning ? (
-                  <Panel className='px-4 pb-2 bg-white/50'>
+                <Panel className='px-4 pb-2 bg-white/50 mb-4'>
                 <div className='items-center mt-3 gap-4'>
                   <div className='items-center justify-center flex flex-nowrap gap-4'>
                     <div className="bg-[linear-gradient(100deg,#7295f0_0%,#8a7bec_52%,#b07be5_100%)] p-2 rounded-xl ">
@@ -632,7 +661,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                     </div>
 
                     <div>
-                      <p className='text-sm text-[#697469] dark:!text-gray-400 '>Model taking awhile to run? Click this button to copy the pod session ID and preserve the model run. You can then close the tab and visit the Prompt Search page later and enter the pod session ID to view your run's response:</p>
+                      <p className='text-sm text-[#697469] dark:!text-gray-400 '>Model taking awhile to run? Click this button to copy the pod session ID and preserve the model run for 30 minutes. You can then close the tab and visit the Prompt Search page later and enter the pod session ID to view your run's response:</p>
 
                     </div>
 

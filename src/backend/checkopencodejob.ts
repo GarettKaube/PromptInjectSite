@@ -2,8 +2,26 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { PgBoss } from 'pg-boss'
 import { sendJson } from './utils.ts'
 import { OPENCODE_QUEUE_NAME } from './queueopencode.ts'
+import boss from './server.ts'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+
+export async function checkPodSessionRunning(injectionId: string): Promise<boolean> {
+  try {
+    const job = await boss.findJobs(OPENCODE_QUEUE_NAME,{ data : { injectionId }})
+    if (!job) {
+      return false
+    }
+    return job.some((j) => j.state === "active")
+
+  } catch (error) {
+    console.error(`Failed to check for active jobs for ${injectionId}:`, error)
+    return false
+  }
+  
+  
+}
 
 export async function checkOpenCodeJob(
   request: IncomingMessage,

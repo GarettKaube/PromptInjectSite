@@ -116,7 +116,12 @@ export function InjectionPodSessionProvider({ children }: { children: ReactNode 
       lastActivityHeartbeatAt = now
       void postSessionAction('/api/injection/session/heartbeat', sessionId)
         .then((response) => {
-          if (!response.ok) throw new Error('The injection pod session could not be renewed.')
+          if (!response.ok) {
+            const message = response.status === 404
+              ? 'Pod session timed out.'
+              : 'The injection pod session could not be renewed.'
+            throw new Error(message)
+          }
           setReady(true)
           setError(null)
         })

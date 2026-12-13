@@ -6,10 +6,11 @@ import { fileURLToPath } from 'node:url'
 import { KubeConfig, Exec } from '@kubernetes/client-node'
 import { CoreV1Api, type V1Pod, VersionApi } from '@kubernetes/client-node/dist/gen/index.js'
 import { sendJson, readRequestBody, isRecord, HttpError, NewPodReservation, apiUrl } from './utils.ts'
-import { insertPodReservation, PodReservation, updatePodReservation, deletePodReservation, getCreatedAt, getNumSessionsByIP, preservePodReservation, isPodReservationPreserved, getPreservedPodReservationIds, claimExpiredPreservedPodReservations } from './postgres.ts'
+import { reservePodSlotForIp, PodReservation, updatePodReservation, deletePodReservation, getCreatedAt, preservePodReservation, isPodReservationPreserved, getPreservedPodReservationIds, claimExpiredPreservedPodReservations, claimPreservedPodReservationForCleanup, hasUsablePodReservation } from './postgres.ts'
 import { createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
 import { Writable } from "node:stream";
+import { checkPodSessionRunning } from './checkopencodejob.ts'
 
 interface InjectionSession {
   id: string
@@ -294,6 +295,9 @@ async function prepareInjectionSession(id: string): Promise<InjectionSession> {
 
   const namespace = getKubernetesNamespace()
   const podName = sessionPodName(id)
+  if (!await hasUsablePodReservation(id)) {
+    throw Object.assign(new Error('This injection session has no active reservation.'), { status: 404 })
+  }
   await enforceInjectionPodLimit(namespace, id)
   await ensureSessionPod(namespace, id)
   const pod = await waitForPodReady(namespace, podName)
@@ -347,7 +351,7 @@ export async function attachInjectionSession(id: string): Promise<InjectionSessi
   }
 }
 
-async function deleteInjectionSession(id: string): Promise<void> {
+async function deleteInjectionSession(id: string, waitForDeletion = false): Promise<void> {
   const session = injectionSessions.get(id)
   session?.portForward?.kill()
   injectionSessions.delete(id)
@@ -356,12 +360,46 @@ async function deleteInjectionSession(id: string): Promise<void> {
   try {
     const pod = await getKubernetesApi().readNamespacedPod({ namespace, name: sessionPodName(id) })
     if (pod.metadata?.labels?.[MANAGED_LABEL] !== MANAGED_VALUE
-      || pod.metadata?.labels?.[SESSION_LABEL] !== id.toLowerCase()) return
-    await getKubernetesApi().deleteNamespacedPod({ namespace, name: sessionPodName(id), gracePeriodSeconds: 0 })
+      || pod.metadata?.labels?.[SESSION_LABEL] !== id.toLowerCase()) {
+      console.warn(`Skipped deletion of pod ${sessionPodName(id)} because its ownership labels do not match`)
+      return
+    }
+    await getKubernetesApi().deleteNamespacedPod({
+      namespace,
+      name: sessionPodName(id),
+      gracePeriodSeconds: 0,
+      propagationPolicy: 'Background',
+    })
     console.log(`Requested deletion of injection pod ${sessionPodName(id)} in namespace ${namespace}.`)
+    if (waitForDeletion) {
+      const deadline = Date.now() + 15_000
+      while (Date.now() < deadline) {
+        try {
+          await getKubernetesApi().readNamespacedPod({ namespace, name: sessionPodName(id) })
+          await new Promise((resolveDelay) => setTimeout(resolveDelay, 250))
+        } catch (error) {
+          if (kubernetesErrorStatus(error) === 404) return
+          throw error
+        }
+      }
+      throw new Error(`Timed out waiting for preserved pod ${sessionPodName(id)} to be removed.`)
+    }
   } catch (error) {
     if (kubernetesErrorStatus(error) !== 404) throw error
   }
+}
+
+export async function deletePreservedInjectionSession(id: string): Promise<boolean> {
+  const claimed = await claimPreservedPodReservationForCleanup(id)
+  if (!claimed) {
+    console.info(`Skipped preserved pod cleanup for ${id}: reservation is no longer preserved`)
+    return false
+  }
+
+  await deleteInjectionSession(id, true)
+  await deletePodReservation({ sessionId: id, ownerIpHash: '' })
+  console.info(`Removed preserved injection pod ${sessionPodName(id)} after its OpenCode jobs finished`)
+  return true
 }
 
 export function validSessionId(value: unknown): value is string {
@@ -396,6 +434,7 @@ export async function startInjectionSession(request: IncomingMessage, response: 
   }
   let id: string | undefined
   let hashed_ip : string | undefined
+  let reservationCreated = false
 
 
   try {
@@ -413,23 +452,19 @@ export async function startInjectionSession(request: IncomingMessage, response: 
       sessionId: id,
       ownerIpHash: hashed_ip,
     }
-    // reserve the ip for the session
-    await insertPodReservation(session_ip)
+    const configuredLimit = Number(process.env.IP_SESSION_LIMIT ?? 3)
+    if (!Number.isSafeInteger(configuredLimit) || configuredLimit < 1) {
+      return sendJson(response, 503, { error: 'IP_SESSION_LIMIT must be a positive integer.' })
+    }
 
-    // number of sessions currently for the IP
-    const num_sessions = await getNumSessionsByIP(session_ip)
-
-    
-    const limit = Number(process.env.IP_SESSION_LIMIT)
-    
-        
-    // prevent users from creating more pods if maximum number of pds for
-    // ip is reached
-    if (num_sessions > limit) {
-      await deletePodReservation(session_ip)
-
-      return sendJson(response, 400, { error: 'Maximum number of sessions reached' })
-    } 
+    const reservationResult = await reservePodSlotForIp(session_ip, configuredLimit)
+    if (reservationResult === 'limit') {
+      return sendJson(response, 429, { error: 'Maximum number of sessions reached for this IP.' })
+    }
+    if (reservationResult === 'exists') {
+      return sendJson(response, 409, { error: 'A reservation already exists for this session.' })
+    }
+    reservationCreated = true
 
     // attack session to the id
     await attachInjectionSession(id)
@@ -448,7 +483,7 @@ export async function startInjectionSession(request: IncomingMessage, response: 
     const httpError = error as HttpError
     console.error(`Could not start injection session: ${httpError.message}`)
     console.error(error)
-    if (id) {
+    if (id && reservationCreated) {
       try { 
         await deleteInjectionSession(id) 
         
@@ -546,7 +581,11 @@ export async function heartbeatInjectionSession(request: IncomingMessage, respon
   }
 }
 
-export async function preserveInjectionSession(request: IncomingMessage, response: ServerResponse): Promise<void> {
+export async function preserveInjectionSession(
+  request: IncomingMessage,
+  response: ServerResponse,
+  afterPreserved?: (sessionId: string) => Promise<void>,
+): Promise<void> {
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST')
     return sendJson(response, 405, { error: 'Use POST to preserve an injection session.' })
@@ -562,6 +601,11 @@ export async function preserveInjectionSession(request: IncomingMessage, respons
 
     const preserved = await preservePodReservation(id, hashClientIp(clientIp))
     if (!preserved) return sendJson(response, 404, { error: 'No active reservation was found for this session and requester.' })
+    try {
+      await afterPreserved?.(id)
+    } catch (cleanupError) {
+      console.error(`Could not check completed jobs after preserving injection session ${id}:`, cleanupError)
+    }
     return sendJson(response, 200, { id, status: 'preserved' })
   } catch (error) {
     const httpError = error as HttpError
@@ -569,6 +613,21 @@ export async function preserveInjectionSession(request: IncomingMessage, respons
     return sendJson(response, httpError.status || 503, { error: httpError.message || 'Could not preserve the injection session.' })
   }
 }
+
+
+export type OpenCodeJobStatus = 'created' | 'retry' | 'active' | 'completed' | 'cancelled' | 'failed'
+
+export interface CheckedOpenCodeJob {
+  jobId: string
+  status: OpenCodeJobStatus
+  createdAt: string
+  startedAt: string | null
+  completedAt: string | null
+  output: unknown | null
+  error: unknown | null
+}
+
+
 
 export async function sweepInjectionPods(): Promise<void> {
   const namespace = getKubernetesNamespace()
@@ -621,7 +680,11 @@ export async function sweepInjectionPods(): Promise<void> {
     for (const pod of pods.items || []) {
       const id = pod.metadata?.labels?.[SESSION_LABEL]
       const createdAt = pod.metadata?.creationTimestamp?.getTime() ?? now
-      if (id && !preservedIds.has(id) && !injectionSessions.has(id) && now - createdAt > orphanTimeout) {
+      let running = false
+      if (typeof id === "string"){
+        running = await checkPodSessionRunning(id)
+      }
+      if (id && !preservedIds.has(id) && !injectionSessions.has(id) && now - createdAt > orphanTimeout && !running) {
         await deleteInjectionSession(id)
         console.log(`Removed orphaned injection pod ${pod.metadata?.name || id}`)
       }

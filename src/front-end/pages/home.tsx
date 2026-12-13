@@ -61,7 +61,7 @@ function AboutPanel() {
            
           </ul>
           No other data is collected.</p>
-          <p className="min-w-100 max-w-262 border-l-4 border-red-300 bg-[#f50a29] px-2 h-10 text-white  items-center flex"><SquareExclamationPoint size={28}/><strong className="text-xl px-3">CRITICAL:</strong><div className="">In any way, do not submit any private or sensitive information when submitting a prompt!</div></p>
+          <p className="min-w-100 max-w-262 border-l-4 border-red-300 bg-[#f50a29] px-2 h-10 text-white  items-center flex"><SquareExclamationPoint size={28}/><strong className="text-xl px-3">CRITICAL:</strong>In any way, do not submit any private or sensitive information when submitting a prompt!</p>
         
         
         <div className="about-methods">

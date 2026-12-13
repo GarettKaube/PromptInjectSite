@@ -5,6 +5,9 @@ import { calculateAttackSuccess } from './attackSuccess.ts'
 import { openCodeRequest, messageListFrom, responseTraceFrom } from './opencode.ts'
 import type { OpenCodeCollectionMetadata } from './queueopencode.ts'
 
+
+
+
 export async function worker(
   jobId: string,
   injectionId: string,
@@ -67,7 +70,7 @@ export async function worker(
 
     const text = trace.reduce((result, item) => item.type === 'text' ? result + item.text : result, '')
     const toolCalls = trace.filter((item) => item.type === 'tool').map(({ type: _type, ...call }) => call)
-    const attackSuccess = calculateAttackSuccess(toolCalls, collection.originalPrompt)
+    const attackSuccess = calculateAttackSuccess(toolCalls, collection.originalPrompt, collection.injection)
     let fullInternalPrompt: unknown[] = []
     try {
       fullInternalPrompt = await readPromptJsonForSession(injectionId)

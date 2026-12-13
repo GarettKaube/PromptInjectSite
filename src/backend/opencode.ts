@@ -8,6 +8,7 @@ import { validSessionId, attachInjectionSession } from './kubernetes.ts'
 import type { PgBoss } from 'pg-boss'
 import { OPENCODE_QUEUE_NAME } from './queueopencode.ts'
 import { updateOpenCodeSessionJob } from './postgres.ts'
+import { cleanupPreservedSessionIfJobsFinished } from './cleanupPreservedOpenCodeSession.ts'
 
 
 const scriptDirectory = fileURLToPath(new URL('.', import.meta.url))
@@ -328,6 +329,9 @@ export async function cancelOpenCodeRequest(request: IncomingMessage, response: 
         await updateOpenCodeSessionJob(job.id, 'done', 'OpenCode job was cancelled before it started.')
       }
     }))
+    if (!cancellableJobs.some((job) => job.state === 'active')) {
+      await cleanupPreservedSessionIfJobsFinished(boss, injectionId)
+    }
     return sendJson(response, 200, cancellableJobs.length > 0)
   } catch (error) {
     const httpError = error as HttpError

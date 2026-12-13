@@ -224,6 +224,37 @@ export async function updateOpenCodeSessionJob(
   )
 }
 
+export async function hasPendingOpenCodeSessionJobs(
+  injectionId: string,
+  excludeSessionId?: string,
+): Promise<boolean> {
+  const { rows } = await pool.query<{ pending: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1
+       FROM opencodesessionjobs
+       WHERE injection_id = $1
+         AND status IN ('queued', 'running')
+         AND ($2::uuid IS NULL OR session_id <> $2::uuid)
+     ) AS pending`,
+    [injectionId, excludeSessionId ?? null],
+  )
+  return rows[0]?.pending ?? false
+}
+
+export async function hasUsablePodReservation(sessionId: string): Promise<boolean> {
+  const { rows } = await pool.query<{ usable: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1
+       FROM injection_pod_reservations
+       WHERE session_id = $1
+         AND (status IN ('starting', 'active')
+           OR (status = 'preserved' AND preserved_until > NOW()))
+     ) AS usable`,
+    [sessionId],
+  )
+  return rows[0]?.usable ?? false
+}
+
 
 export async function getNumRunningOpenCodeSessions(request: IncomingMessage, response: ServerResponse): Promise<void> {
   if (request.method !== 'GET') {
@@ -298,6 +329,57 @@ export async function insertPodReservation(
   return rows[0]
 }
 
+export async function reservePodSlotForIp(
+  reservation: NewPodReservation,
+  limit: number,
+): Promise<'reserved' | 'limit' | 'exists'> {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query(
+      `SELECT pg_advisory_xact_lock(hashtextextended($1, 0)),
+              pg_advisory_xact_lock(hashtextextended($2, 0))`,
+      [`ip:${reservation.ownerIpHash}`, `session:${reservation.sessionId}`],
+    )
+
+    const existing = await client.query<{ ownerIpHash: string }>(
+      `SELECT owner_ip_hash AS "ownerIpHash"
+       FROM injection_pod_reservations
+       WHERE session_id = $1`,
+      [reservation.sessionId],
+    )
+    if (existing.rows.length > 0) {
+      await client.query('ROLLBACK')
+      return 'exists'
+    }
+
+    const count = await client.query<{ sessionCount: number }>(
+      `SELECT COUNT(*)::int AS "sessionCount"
+       FROM injection_pod_reservations
+       WHERE owner_ip_hash = $1`,
+      [reservation.ownerIpHash],
+    )
+    if ((count.rows[0]?.sessionCount ?? 0) >= limit) {
+      await client.query('ROLLBACK')
+      return 'limit'
+    }
+
+    await client.query(
+      `INSERT INTO injection_pod_reservations
+         (session_id, owner_ip_hash, pod_name, status)
+       VALUES ($1, $2, $3, $4)`,
+      [reservation.sessionId, reservation.ownerIpHash, reservation.podName ?? null, reservation.status ?? 'starting'],
+    )
+    await client.query('COMMIT')
+    return 'reserved'
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined)
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
 
 export async function updatePodReservation(
   reservation: PodReservation,
@@ -367,6 +449,16 @@ export async function getPreservedPodReservationIds(): Promise<string[]> {
      WHERE status = 'preserved' AND preserved_until > NOW()`,
   )
   return rows.map((row) => row.sessionId)
+}
+
+export async function claimPreservedPodReservationForCleanup(sessionId: string): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `UPDATE injection_pod_reservations
+     SET status = 'deleting', preserved_until = NOW() + INTERVAL '1 minute', updated_at = NOW()
+     WHERE session_id = $1 AND status = 'preserved'`,
+    [sessionId],
+  )
+  return (rowCount ?? 0) > 0
 }
 
 export async function claimExpiredPreservedPodReservations(): Promise<Array<{ sessionId: string }>> {
@@ -453,19 +545,15 @@ async function getActivePods(): Promise<string[]> {
   const response = await coreAPI.listNamespacedPod( {
       namespace: namespace
   })
-  const items = response.items
-
-  const active_pods: string[] = []
-
-  for (const item in items) {
-    active_pods.push(item)
-  }
-  return active_pods
+  return (response.items || [])
+    .filter((pod) => pod.status?.phase !== 'Failed' && pod.status?.phase !== 'Succeeded')
+    .map((pod) => pod.metadata?.name)
+    .filter((name): name is string => typeof name === 'string')
 }
 
 
 export async function cleanUpPodReservations(): Promise<void> {
-  const active_pods = await getActivePods()
+  const activePods = new Set(await getActivePods())
 
   const { rows } = await pool.query<{ podName: string, sessionId:string  }>(
     `SELECT 
@@ -476,11 +564,12 @@ export async function cleanUpPodReservations(): Promise<void> {
     `
   )
   for (const pod of rows) {
-    if (active_pods.includes(pod.podName)) {
+    if (!pod.podName || !activePods.has(pod.podName)) {
         await deletePodReservation({
           sessionId: pod.sessionId,
           ownerIpHash: ''
         })
+        console.info(`Removed stale pod reservation for ${pod.sessionId}`)
     }
   }
 }

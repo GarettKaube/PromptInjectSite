@@ -20,6 +20,9 @@ import { PgBoss } from 'pg-boss'
 import { worker } from './opencodeworker.ts'
 import { queueOpenCodeJob, OPENCODE_QUEUE_NAME, type OpenCodeJobData } from './queueopencode.ts'
 import { checkOpenCodeJob } from './checkopencodejob.ts'
+import { checkOpenCodeQueueLength } from './checkopencodequeuelength.ts'
+import { cleanupPreservedSessionIfJobsFinished } from './cleanupPreservedOpenCodeSession.ts'
+import { error } from 'node:console'
 
 const scriptDirectory = fileURLToPath(new URL('.', import.meta.url))
 
@@ -29,6 +32,8 @@ const distDirectory = resolve(root, 'dist')
 
 
 const environmentFile = resolve(root, '.env')
+
+const HEALTH_INTERVAL = 30_000
 
 function loadLocalEnvironment() {
   if (!existsSync(environmentFile)) return
@@ -69,6 +74,80 @@ await boss.createQueue(OPENCODE_QUEUE_NAME, {
   expireInSeconds: 20 * 60,
   heartbeatSeconds: 60,
 })
+
+await boss.createQueue("health-checks", {
+  policy: 'singleton',
+  notify: true,
+  retryLimit: 0,
+  expireInSeconds: 30,
+  heartbeatSeconds: 60,
+})
+
+async function queueHealthCheck() {
+  await boss.send("health-checks" , {})
+}
+
+let ollamaHealthy = false
+let postgresHealthy = false
+let kubeHealthy = false
+let lastChecked: Date | null = null
+
+async function checkOllama() {
+  const ip = process.env.OLLAMA_HOST_IP
+  try {
+    const response = await fetch(
+      `http://${ip}:11434/api/version`,
+      {
+        signal: AbortSignal.timeout(5000),
+      }
+    )
+    
+    return response.ok
+    
+  } catch (error) {
+    console.error("failed to get ollama health.")
+  }
+  return false
+}
+
+await boss.work("health-checks", async ([job]) => {
+
+  const response = await Promise.allSettled([
+    checkOllama(),
+    verifyConnection(),
+    testKubeConnection()
+  ])
+  
+
+  const isHealthy = (
+    response: PromiseSettledResult<boolean>
+  ) => {
+    return (
+      response.status === "fulfilled" &&
+      response.value === true
+    )
+  }
+
+  ollamaHealthy = isHealthy(response[0])
+  postgresHealthy = isHealthy(response[1])
+  kubeHealthy = isHealthy(response[2])
+
+  lastChecked = new Date()
+
+  setTimeout(() => {
+    queueHealthCheck().catch(console.error)
+  }, HEALTH_INTERVAL).unref()
+
+  return {
+    ollamaHealth: ollamaHealthy,
+    postgresHealth: postgresHealthy,
+    KubernetesHealth: kubeHealthy,
+    lastChecked,
+  }
+})
+
+await queueHealthCheck()
+
 await boss.work<OpenCodeJobData>(OPENCODE_QUEUE_NAME, { localConcurrency: 1 }, async ([job]) => {
   const startedAt = Date.now()
   console.info('[PgBoss] job started', { jobId: job.id, injectionId: job.data.injectionId })
@@ -89,8 +168,20 @@ await boss.work<OpenCodeJobData>(OPENCODE_QUEUE_NAME, { localConcurrency: 1 }, a
       error: error instanceof Error ? error.message : String(error),
     })
     throw error
+  } finally {
+    try {
+      const removed = await cleanupPreservedSessionIfJobsFinished(boss, job.data.injectionId, job.id)
+      if (removed) console.info('[PgBoss] preserved pod removed after its jobs finished', { injectionId: job.data.injectionId })
+    } catch (cleanupError) {
+      console.error('[PgBoss] could not remove preserved pod after job completion', {
+        injectionId: job.data.injectionId,
+        error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError),
+      })
+    }
   }
 })
+
+export default boss
 
 const mimeTypes: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
@@ -127,32 +218,9 @@ function serveBuiltApp(request: IncomingMessage, response: ServerResponse): void
 }
 
 
-let ollamaHealthy = false
-let postgresHealthy = false
-let kubeHealthy = false
 
-async function monitorServices(): Promise<void> {
-  const ip = process.env.OLLAMA_HOST_IP
-  try {
-    const response = await fetch(
-      `http://${ip}:11434/api/version`,
-      {
-        signal: AbortSignal.timeout(5000),
-      }
-    )
 
-    postgresHealthy = await verifyConnection()
-    kubeHealthy = await testKubeConnection()
-    
-    
 
-    ollamaHealthy = response.ok
-  } catch {
-    ollamaHealthy = false
-  } finally {
-    setTimeout(monitorServices, 30_000).unref();
-  }
-}
 
 async function cleanReservations(): Promise<void> {
   try {
@@ -161,7 +229,7 @@ async function cleanReservations(): Promise<void> {
   } catch (error) {
     console.error("Failed to clean pod reservations", error)
   } finally {
-    setTimeout(monitorServices, 60_000).unref();
+    setTimeout(cleanReservations, 60_000).unref();
   }
 }
 
@@ -189,7 +257,10 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
     return
   }
   if (pathname === '/api/injection/session/preserve') {
-    void preserveInjectionSession(request, response)
+    void preserveInjectionSession(request, response, async (sessionId) => {
+      const removed = await cleanupPreservedSessionIfJobsFinished(boss, sessionId)
+      if (removed) console.info('[PgBoss] preserved pod removed because no jobs remain', { injectionId: sessionId })
+    })
     return
   }
   if (pathname === '/api/kubernetes/active-pod-count') {
@@ -206,6 +277,10 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
   }
   if (pathname === '/api/checkopencodejob') {
     void checkOpenCodeJob(request, response, boss)
+    return
+  }
+  if (pathname === '/api/opencode/queue-length') {
+    void checkOpenCodeQueueLength(request, response, boss)
     return
   }
   if (pathname === '/api/invoke/cancel') {
@@ -276,7 +351,6 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
 const host = process.env.HOST || '127.0.0.1'
 server.listen(port, host, () => {
   console.log(`API bridge listening on http://${host}:${port}`)
-  void monitorServices()
   void cleanReservations()
 })
 

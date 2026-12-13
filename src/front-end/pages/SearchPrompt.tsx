@@ -54,7 +54,7 @@ export function SearchPrompts({ theme, onToggleTheme }: Props) {
     return (
         <ParralaxPage theme={theme} background={background}>
             <NavBar theme={theme} onToggleTheme={onToggleTheme}/>
-            <div className='mt-20'>
+            <div className='mt-40 md:mt-20'>
                 <Panel>
                     <PanelHeader className='px-4 dark:border-gray-700'>
                         <PanelHeaderh2 className='text-white'>
@@ -97,7 +97,7 @@ export function SearchPrompts({ theme, onToggleTheme }: Props) {
                                     </Panel>
                                     <h2 className='border-b border-white py-1 ml-2 text-black dark:text-white'>Prompt:</h2>
                                     <Panel className='bg-white px-2 py-2'> <p className='text-gray-500 dark:text-gray-300'>{a.complete_prompt}</p></Panel>
-                                    {a.inj_prompt ? 
+                                    {a.inj_prompt[0] ? 
                                     (<Panel className='bg-white px-2 py-2'> <h2 className='border-b border-white py-1 text-black dark:text-white'>Injected text:</h2><p className='text-gray-500 dark:text-gray-300'>{a.inj_prompt}</p>
                                     </Panel>) : <></>}
                                     <details key={`${index}-${a.sessionid}`}
