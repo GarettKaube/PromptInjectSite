@@ -5,10 +5,17 @@ interface InjectionPodSessionState {
   id: string | null
   ready: boolean
   error: string | null
+  preserve: () => Promise<void>
 }
 
-const InjectionPodSessionContext = createContext<InjectionPodSessionState>({ id: null, ready: false, error: null })
+const InjectionPodSessionContext = createContext<InjectionPodSessionState>({
+  id: null,
+  ready: false,
+  error: null,
+  preserve: async () => { throw new Error('The injection session provider is unavailable.') },
+})
 const SESSION_STORAGE_KEY = 'prompt-injection-session'
+const PRESERVED_SESSION_STORAGE_KEY = 'prompt-injection-preserved-session'
 
 async function postSessionAction(path: string, id: string, keepalive = false): Promise<Response> {
   return fetch(path, {
@@ -46,18 +53,30 @@ export function InjectionPodSessionProvider({ children }: { children: ReactNode 
   const activeRef = useRef(isInInjectionArea)
   const startRequestRef = useRef<Promise<void> | null>(null)
 
+  async function preserve(): Promise<void> {
+    const sessionId = idRef.current
+    if (!sessionId) throw new Error('There is no active injection session to preserve.')
+    const response = await postSessionAction('/api/injection/session/preserve', sessionId)
+    const result = await response.json().catch(() => ({})) as { error?: string }
+    if (!response.ok) throw new Error(result.error || `Could not preserve the injection session (${response.status}).`)
+    sessionStorage.setItem(PRESERVED_SESSION_STORAGE_KEY, sessionId)
+  }
+
   activeRef.current = isInInjectionArea
 
   useEffect(() => {
     if (!isInInjectionArea) {
       const sessionId = idRef.current
-      if (sessionId) {
+      const isPreserved = sessionId !== null
+        && sessionStorage.getItem(PRESERVED_SESSION_STORAGE_KEY) === sessionId
+      if (sessionId && !isPreserved) {
         const finish = () => endSession(sessionId)
         if (startRequestRef.current) void startRequestRef.current.finally(finish)
         else void finish()
       }
       idRef.current = null
       sessionStorage.removeItem(SESSION_STORAGE_KEY)
+      if (isPreserved) sessionStorage.removeItem(PRESERVED_SESSION_STORAGE_KEY)
       setId(null)
       setReady(false)
       setError(null)
@@ -113,7 +132,7 @@ export function InjectionPodSessionProvider({ children }: { children: ReactNode 
 
     let closeCleanupQueued = false
     const endOnPageClose = () => {
-      
+      if (sessionStorage.getItem(PRESERVED_SESSION_STORAGE_KEY) === sessionId) return
       if (closeCleanupQueued) return
       closeCleanupQueued = true
       const blob = new Blob([JSON.stringify({ id: sessionId })], { type: 'application/json' })
@@ -148,7 +167,7 @@ export function InjectionPodSessionProvider({ children }: { children: ReactNode 
   }, [isInInjectionArea])
 
   return (
-    <InjectionPodSessionContext.Provider value={{ id, ready, error }}>
+    <InjectionPodSessionContext.Provider value={{ id, ready, error, preserve }}>
       {children}
     </InjectionPodSessionContext.Provider>
   )

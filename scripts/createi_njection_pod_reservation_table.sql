@@ -25,3 +25,18 @@ DELETE FROM injection_pod_reservations;
 
 SELECT * from direct_pi_attempts
 ORDER BY data ->> 'time';
+
+SELECT * FROM direct_pi_attempts
+WHERE data ->> 'sessionid' = 'ses_d94009f25ffeQGvHDizU7dgf92';
+
+CREATE TABLE IF NOT EXISTS opencodesessionJobs (
+    session_id UUID PRIMARY KEY,
+    injection_id UUID NOT NULL,
+    prompt TEXT,
+    status TEXT NOT NULL DEFAULT 'queued'
+		CHECK (status IN ('running', 'queued', 'done')),
+	created_at TIMESTAMPTZ DEFAULT NOW(),
+    started_at TIMESTAMPTZ,
+    completed_at TIMESTAMPTZ,
+	error TEXT
+);

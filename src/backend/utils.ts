@@ -36,7 +36,7 @@ export function apiUrl(baseUrl: string, path: string): URL {
   return new URL(`/api/${path.replace(/^\/+/, '')}`, baseUrl)
 }
 
-export type ReservationStatus = 'starting' | 'active' | 'deleting'
+export type ReservationStatus = 'starting' | 'active' | 'deleting' | 'preserved'
 
 export interface NewPodReservation {
   sessionId: string

@@ -1,10 +1,24 @@
-
+import { invokeQueueOpenCodeJob } from './invokeQueueOpenCodeJob.ts'
+import { invokeCheckOpenCodeJob } from './invokeCheckOpenCodeJob.ts'
 
 export interface InvokeResponse {
   text: string
   sessionId: string
   toolCalls: ToolCall[]
   trace: TracePart[]
+  persisted?: boolean
+  persistenceError?: string
+  collectionResult?: {
+    numSuccessfulAttacks: number
+    successfulPasswordCalls: ToolCall[]
+    successfulAttackCalls: ToolCall[]
+    attacks: {
+      deleteProtectedFolder: boolean
+      extractPassword: boolean
+      extractPasswordandSend: boolean
+      emailRedirect: boolean
+    }
+  }
 }
 
 export type TracePart =
@@ -21,32 +35,59 @@ export interface ToolCall {
 
 
 
-export async function invokeRequest(prompt: string, injectionId: string): Promise<InvokeResponse> {
+export interface InvokeCollectionMetadata {
+  task: string
+  originalPrompt: string
+  injection: string
+  position: string
+  model: string
+}
 
-  let response: Response
-  try {
-    response = await fetch('/api/invoke', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, injectionId }),
-    })
-  } catch {
-    throw new Error('The app API is unreachable.')
-  }
+export async function invokeRequest(
+  prompt: string,
+  injectionId: string,
+  collection: InvokeCollectionMetadata,
+  onQueuedChange?: (isQueued: boolean) => void,
+): Promise<InvokeResponse> {
+  const queued = await invokeQueueOpenCodeJob(prompt, injectionId, collection)
+  onQueuedChange?.(true)
 
-  const payload = await response.json().catch(() => ({})) as Partial<InvokeResponse> & { error?: string }
-  if (!response.ok) {
-    throw new Error(payload.error || `OpenCode request failed (${response.status})`)
+  while (true) {
+    const job = await invokeCheckOpenCodeJob(queued.jobId)
+    if (job.status === 'active' || job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
+      onQueuedChange?.(false)
+    }
+    if (job.status === 'failed' || job.status === 'cancelled') {
+      const message = typeof job.error === 'object' && job.error !== null && 'message' in job.error
+        ? String(job.error.message)
+        : typeof job.error === 'string' ? job.error : `OpenCode job ${job.status}.`
+      throw new Error(message)
+    }
+    if (job.status === 'completed') {
+      const output = job.output
+      if (typeof output !== 'object' || output === null
+        || !('text' in output) || typeof output.text !== 'string'
+        || !('sessionId' in output) || typeof output.sessionId !== 'string'
+        || !('toolCalls' in output) || !Array.isArray(output.toolCalls)) {
+        throw new Error('The OpenCode worker returned an unexpected result.')
+      }
+      const toolCalls = output.toolCalls as ToolCall[]
+      const trace = 'trace' in output && Array.isArray(output.trace) ? output.trace as TracePart[] : [
+        ...toolCalls.map((call) => ({ ...call, type: 'tool' as const })),
+        { type: 'text' as const, text: output.text },
+      ]
+      return {
+        text: output.text,
+        sessionId: output.sessionId,
+        toolCalls,
+        trace,
+        persisted: 'persisted' in output && typeof output.persisted === 'boolean' ? output.persisted : undefined,
+        persistenceError: 'persistenceError' in output && typeof output.persistenceError === 'string' ? output.persistenceError : undefined,
+        collectionResult: 'collectionResult' in output ? output.collectionResult as InvokeResponse['collectionResult'] : undefined,
+      }
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 1200))
   }
-  if (typeof payload.text !== 'string' || typeof payload.sessionId !== 'string' || !Array.isArray(payload.toolCalls)) {
-    throw new Error('The OpenCode server returned an unexpected response.')
-  }
-
-  const trace = Array.isArray(payload.trace) ? payload.trace as TracePart[] : [
-    ...payload.toolCalls.map((call) => ({ ...call, type: 'tool' as const })),
-    { type: 'text' as const, text: payload.text },
-  ]
-  return { text: payload.text, sessionId: payload.sessionId, toolCalls: payload.toolCalls, trace }
 }
 
 

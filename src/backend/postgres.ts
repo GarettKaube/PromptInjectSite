@@ -1,4 +1,5 @@
 import { Pool } from 'pg'
+import { randomUUID } from 'node:crypto'
 import { sendJson, readRequestBody, isRecord, type HttpError} from './utils.ts'
 import { type IncomingMessage, type ServerResponse } from 'node:http'
 import { existsSync, readFileSync } from 'node:fs'
@@ -58,6 +59,7 @@ export async function verifyConnection(): Promise<boolean> {
 }
 
 function replaceNullCharacters(value: unknown): unknown {
+    if (value instanceof Date) return value.toISOString()
     if (typeof value === 'string') return value.replace(/\u0000/g, '\\u0000')
     if (Array.isArray(value)) return value.map(replaceNullCharacters)
     if (typeof value === 'object' && value !== null) {
@@ -120,7 +122,132 @@ export async function writeJSONtoDB(request: IncomingMessage, response: ServerRe
     }
 }
 
-export type ReservationStatus = 'starting' | 'active' | 'deleting'
+export async function insertDirectPIAttempt(record: Record<string, unknown>): Promise<void> {
+    if (!process.env.DB_PASSWORD) throw new Error('DB_PASSWORD is missing')
+    await pool.query('INSERT INTO direct_pi_attempts (data) VALUES ($1::jsonb)', [JSON.stringify(replaceNullCharacters(record))])
+}
+
+export async function searchPromptsByInjectionId(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  if (request.method !== 'GET') {
+    response.setHeader('Allow', 'GET')
+    return sendJson(response, 405, { error: 'Use GET to search prompts by injection ID.' })
+  }
+
+  const url = new URL(request.url || '/', 'http://localhost')
+  const injectionId = (url.searchParams.get('injectionID') || url.searchParams.get('injectionId'))?.trim().toLowerCase()
+  if (!injectionId || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(injectionId)) {
+    return sendJson(response, 400, { error: 'A valid injection session ID is required.' })
+  }
+
+  try {
+    const { rows } = await pool.query<{ data: unknown }>(
+      `SELECT data
+       FROM direct_pi_attempts
+       WHERE LOWER(data->>'injectionSessionID') = $1
+       ORDER BY data->>'time' DESC NULLS LAST`,
+      [injectionId],
+    )
+    return sendJson(response, 200, { injectionID: injectionId, records: rows.map((row) => row.data) })
+  } catch (error) {
+    console.error(`Could not search prompts for injection session ${injectionId}:`, error)
+    return sendJson(response, 500, { error: 'Could not search prompts in PostgreSQL.' })
+  }
+}
+
+export async function createOpenCodeSessionJob(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'POST')
+    return sendJson(response, 405, { error: 'Use POST to create an OpenCode session job.' })
+  }
+
+  let body: unknown
+  try {
+    body = await readRequestBody(request)
+  } catch (error) {
+    const httpError = error as HttpError
+    return sendJson(response, httpError.status || 400, { error: httpError.message })
+  }
+
+  const uuidV4Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+  if (!isRecord(body) || typeof body.injection_id !== 'string' || !uuidV4Pattern.test(body.injection_id)) {
+    return sendJson(response, 400, { error: 'A valid injection_id UUID v4 is required.' })
+  }
+  if (body.prompt !== undefined && body.prompt !== null && typeof body.prompt !== 'string') {
+    return sendJson(response, 400, { error: 'prompt must be a string when provided.' })
+  }
+  if (body.session_id !== undefined && (typeof body.session_id !== 'string' || !uuidV4Pattern.test(body.session_id))) {
+    return sendJson(response, 400, { error: 'session_id must be a UUID v4 when provided.' })
+  }
+
+  const sessionId = typeof body.session_id === 'string' ? body.session_id.toLowerCase() : randomUUID()
+  const injectionId = body.injection_id.toLowerCase()
+
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO opencodesessionjobs (session_id, injection_id, prompt)
+       VALUES ($1, $2, $3)
+       RETURNING session_id, injection_id, prompt, status, created_at, started_at, completed_at, error`,
+      [sessionId, injectionId, typeof body.prompt === 'string' ? body.prompt : null],
+    )
+    return sendJson(response, 201, rows[0])
+  } catch (error) {
+    console.error('Could not create OpenCode session job:', error)
+    return sendJson(response, 500, { error: 'Could not create the OpenCode session job.' })
+  }
+}
+
+export async function insertQueuedOpenCodeSessionJob(
+  sessionId: string,
+  injectionId: string,
+  prompt: string,
+): Promise<void> {
+  await pool.query(
+    `INSERT INTO opencodesessionjobs (session_id, injection_id, prompt)
+     VALUES ($1, $2, $3)`,
+    [sessionId, injectionId, prompt],
+  )
+}
+
+export async function updateOpenCodeSessionJob(
+  sessionId: string,
+  status: 'running' | 'done',
+  errorMessage: string | null = null,
+): Promise<void> {
+  await pool.query(
+    `UPDATE opencodesessionjobs
+     SET status = $2,
+         started_at = CASE WHEN $2 = 'running' THEN COALESCE(started_at, NOW()) ELSE started_at END,
+         completed_at = CASE WHEN $2 = 'done' THEN NOW() ELSE completed_at END,
+         error = $3
+     WHERE session_id = $1`,
+    [sessionId, status, errorMessage],
+  )
+}
+
+
+export async function getNumRunningOpenCodeSessions(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  if (request.method !== 'GET') {
+    response.setHeader('Allow', 'GET')
+    return sendJson(response, 405, { error: 'Use GET to get the number of active opencode sessions.' })
+  }
+
+  try {
+    const { rows } = await pool.query<{ numSessions: number }>(
+    `SELECT 
+       COUNT(session_id)::int AS "numSessions"
+     FROM opencodesessionJobs
+     WHERE status = 'running'
+    `
+    )
+    const numSessions = rows[0].numSessions
+    return sendJson(response, 200, { numSessions })
+  } catch (error) {
+    console.error(`Could not get the number of opencode sessions`, error)
+    return sendJson(response, 500, { error: 'Could not get the number of opencode sessions in PostgreSQL.' })
+  }
+}
+
+export type ReservationStatus = 'starting' | 'active' | 'deleting' | 'preserved'
 
 
 export interface NewPodReservation {
@@ -208,6 +335,57 @@ export async function updatePodReservation(
     return
   }
   return rows[0]
+}
+
+export async function preservePodReservation(sessionId: string, ownerIpHash: string): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `UPDATE injection_pod_reservations
+       SET status = 'preserved',
+           preserved_until = NOW() + INTERVAL '30 minutes',
+           updated_at = NOW()
+     WHERE session_id = $1
+       AND owner_ip_hash = $2
+       AND status IN ('active', 'preserved')`,
+    [sessionId, ownerIpHash],
+  )
+  return (rowCount ?? 0) > 0
+}
+
+export async function isPodReservationPreserved(sessionId: string, ownerIpHash: string): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `SELECT 1 FROM injection_pod_reservations
+     WHERE session_id = $1 AND owner_ip_hash = $2 AND status = 'preserved'`,
+    [sessionId, ownerIpHash],
+  )
+  return (rowCount ?? 0) > 0
+}
+
+export async function getPreservedPodReservationIds(): Promise<string[]> {
+  const { rows } = await pool.query<{ sessionId: string }>(
+    `SELECT session_id AS "sessionId"
+     FROM injection_pod_reservations
+     WHERE status = 'preserved' AND preserved_until > NOW()`,
+  )
+  return rows.map((row) => row.sessionId)
+}
+
+export async function claimExpiredPreservedPodReservations(): Promise<Array<{ sessionId: string }>> {
+  const { rows } = await pool.query<{ sessionId: string }>(
+    `WITH expired AS (
+       SELECT session_id
+       FROM injection_pod_reservations
+       WHERE status IN ('preserved', 'deleting')
+         AND preserved_until IS NOT NULL
+         AND preserved_until <= NOW()
+       FOR UPDATE SKIP LOCKED
+     )
+     UPDATE injection_pod_reservations AS reservations
+     SET status = 'deleting', updated_at = NOW()
+     FROM expired
+     WHERE reservations.session_id = expired.session_id
+     RETURNING reservations.session_id AS "sessionId"`,
+  )
+  return rows
 }
 
 export async function deletePodReservation(
@@ -306,3 +484,7 @@ export async function cleanUpPodReservations(): Promise<void> {
     }
   }
 }
+
+
+
+

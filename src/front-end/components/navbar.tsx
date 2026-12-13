@@ -16,6 +16,29 @@ interface NavBarProps {
     className?: string;
 }
 
+function setActive(location: string) {
+    if (location == "/") {
+        return (
+            <><Link className="active " to="/">Home</Link>
+            <Link to="/direct">Direct injection</Link>
+            <Link to="/searchprompts">Prompt Search</Link></>
+        )
+    }
+    if (location == "/direct") {
+        return (
+            <><Link to="/">Home</Link>
+            <Link className="active" to="/direct">Direct injection</Link>
+            <Link to="/searchprompts">Prompt Search</Link></>
+        )
+    } else {
+        return (
+            <><Link to="/">Home</Link>
+            <Link to="/direct">Direct injection</Link>
+            <Link className="active" to="/searchprompts">Prompt Search</Link></>
+        )
+    }
+}
+
 export function NavBar({theme, onToggleTheme, className= ""}: NavBarProps) {
     const location = useLocation();
     
@@ -25,10 +48,7 @@ export function NavBar({theme, onToggleTheme, className= ""}: NavBarProps) {
             
             <nav className="main-nav justify-center! items-center" aria-label="Main navigation">
                 <h1 className="text-white font-extrabold font-['Sora'] mr-6 border px-1  text-xs md:text-xl flex">Agent<p className=' text-blue-100  '>Override</p></h1>
-                {location.pathname == "/" ?  (<><Link className="active " to="/">Home</Link>
-                    <Link to="/direct">Direct injection</Link></>):
-                    (<><Link  to="/">Home</Link>
-                    <Link className="active" to="/direct">Direct injection</Link></>)
+                {setActive(location.pathname)
                 }
             
             </nav>

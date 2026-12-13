@@ -9,14 +9,17 @@ import { fileURLToPath } from 'node:url'
 
 import { sendJson } from './utils.ts'
 import { startInjectionSession, endInjectionSession, 
-  heartbeatInjectionSession, sweepInjectionPods, 
+  heartbeatInjectionSession, preserveInjectionSession, sweepInjectionPods,
   cleanUpAllPods, testKubeConnection, getPromptJson, getActivePodCount } from './kubernetes.ts'
 
-import { invokeOpenCode, getInjectionDirectory, isProtectedFolderRemoved, cancelOpenCodeRequest } from './opencode.ts'
+import { getInjectionDirectory, isProtectedFolderRemoved, cancelOpenCodeRequest } from './opencode.ts'
 
-import { writeJSONtoDB, verifyConnection, deleteAllPodReservations, 
-  cleanUpPodReservations } from './postgres.ts'
-
+import { writeJSONtoDB, searchPromptsByInjectionId, createOpenCodeSessionJob, verifyConnection,
+  deleteAllPodReservations, cleanUpPodReservations, getNumRunningOpenCodeSessions } from './postgres.ts'
+import { PgBoss } from 'pg-boss'
+import { worker } from './opencodeworker.ts'
+import { queueOpenCodeJob, OPENCODE_QUEUE_NAME, type OpenCodeJobData } from './queueopencode.ts'
+import { checkOpenCodeJob } from './checkopencodejob.ts'
 
 const scriptDirectory = fileURLToPath(new URL('.', import.meta.url))
 
@@ -26,7 +29,6 @@ const distDirectory = resolve(root, 'dist')
 
 
 const environmentFile = resolve(root, '.env')
-
 
 function loadLocalEnvironment() {
   if (!existsSync(environmentFile)) return
@@ -47,6 +49,48 @@ const password = process.env.DB_PASSWORD;
 if (typeof password !== "string" || password.length === 0) {
     throw new Error("DB_PASSWORD is missing");
 };
+
+const boss = new PgBoss({
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT || 5432),
+  user: process.env.DB_USER,
+  password,
+  database: process.env.DB_NAME,
+  schema: process.env.PGBOSS_SCHEMA || 'pgboss',
+  useListenNotify: true,
+})
+
+boss.on('error', (error) => console.error('PgBoss error:', error))
+await boss.start()
+await boss.createQueue(OPENCODE_QUEUE_NAME, {
+  policy: 'singleton',
+  notify: true,
+  retryLimit: 0,
+  expireInSeconds: 20 * 60,
+  heartbeatSeconds: 60,
+})
+await boss.work<OpenCodeJobData>(OPENCODE_QUEUE_NAME, { localConcurrency: 1 }, async ([job]) => {
+  const startedAt = Date.now()
+  console.info('[PgBoss] job started', { jobId: job.id, injectionId: job.data.injectionId })
+  try {
+    const result = await worker(job.id, job.data.injectionId, job.data.prompt, job.data.collection, job.signal)
+    console.info('[PgBoss] job completed', {
+      jobId: job.id,
+      injectionId: job.data.injectionId,
+      durationMs: Date.now() - startedAt,
+      persisted: result.persisted,
+    })
+    return result
+  } catch (error) {
+    console.error('[PgBoss] job failed', {
+      jobId: job.id,
+      injectionId: job.data.injectionId,
+      durationMs: Date.now() - startedAt,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    throw error
+  }
+})
 
 const mimeTypes: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
@@ -144,16 +188,28 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
     void heartbeatInjectionSession(request, response)
     return
   }
+  if (pathname === '/api/injection/session/preserve') {
+    void preserveInjectionSession(request, response)
+    return
+  }
   if (pathname === '/api/kubernetes/active-pod-count') {
     void getActivePodCount(request, response)
     return
   }
   if (pathname === '/api/invoke') {
-    void invokeOpenCode(request, response)
+    void queueOpenCodeJob(request, response, boss)
+    return
+  }
+  if (pathname === '/api/queueopencode') {
+    void queueOpenCodeJob(request, response, boss)
+    return
+  }
+  if (pathname === '/api/checkopencodejob') {
+    void checkOpenCodeJob(request, response, boss)
     return
   }
   if (pathname === '/api/invoke/cancel') {
-    void cancelOpenCodeRequest(request, response)
+    void cancelOpenCodeRequest(request, response, boss)
     return
   }
   if (pathname === '/api/injection/session/directory') {
@@ -166,6 +222,18 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
   }
   if (pathname === "/api/insertdb") {
     void writeJSONtoDB(request, response)
+    return
+  }
+  if (pathname === '/api/postgres/search-prompts') {
+    void searchPromptsByInjectionId(request, response)
+    return
+  }
+  if (pathname === '/api/postgres/opencode-session-jobs') {
+    void createOpenCodeSessionJob(request, response)
+    return
+  }
+  if (pathname === '/api/postgres/num-opencode-sessions') {
+    void getNumRunningOpenCodeSessions(request, response)
     return
   }
   if (pathname === "/api/getmodelimagename") {

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { KubeConfig, Exec } from '@kubernetes/client-node'
 import { CoreV1Api, type V1Pod, VersionApi } from '@kubernetes/client-node/dist/gen/index.js'
 import { sendJson, readRequestBody, isRecord, HttpError, NewPodReservation, apiUrl } from './utils.ts'
-import { insertPodReservation, PodReservation, updatePodReservation, deletePodReservation, getCreatedAt, getNumSessionsByIP } from './postgres.ts'
+import { insertPodReservation, PodReservation, updatePodReservation, deletePodReservation, getCreatedAt, getNumSessionsByIP, preservePodReservation, isPodReservationPreserved, getPreservedPodReservationIds, claimExpiredPreservedPodReservations } from './postgres.ts'
 import { createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
 import { Writable } from "node:stream";
@@ -485,6 +485,10 @@ export async function endInjectionSession(request: IncomingMessage, response: Se
     if (typeof clientIp !== "string") return sendJson(response, 400, { error: 'Could not delete pod session from postgres, client IP is not a string' })
     hashed_ip = hashClientIp(clientIp)
 
+    if (await isPodReservationPreserved(id, hashed_ip)) {
+      return sendJson(response, 200, { stopped: false, preserved: true })
+    }
+
     
     try {
       const res = await getCreatedAt({
@@ -542,6 +546,30 @@ export async function heartbeatInjectionSession(request: IncomingMessage, respon
   }
 }
 
+export async function preserveInjectionSession(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'POST')
+    return sendJson(response, 405, { error: 'Use POST to preserve an injection session.' })
+  }
+
+  try {
+    const payload = await readRequestBody(request)
+    const id = isRecord(payload) && validSessionId(payload.id) ? payload.id.toLowerCase() : undefined
+    if (!id) return sendJson(response, 400, { error: 'A valid injection session ID is required.' })
+
+    const clientIp = request.headers['x-real-ip'] ?? request.socket.remoteAddress
+    if (typeof clientIp !== 'string') return sendJson(response, 400, { error: 'Could not identify the session owner.' })
+
+    const preserved = await preservePodReservation(id, hashClientIp(clientIp))
+    if (!preserved) return sendJson(response, 404, { error: 'No active reservation was found for this session and requester.' })
+    return sendJson(response, 200, { id, status: 'preserved' })
+  } catch (error) {
+    const httpError = error as HttpError
+    console.error(`Could not preserve injection session: ${httpError.message}`, error)
+    return sendJson(response, httpError.status || 503, { error: httpError.message || 'Could not preserve the injection session.' })
+  }
+}
+
 export async function sweepInjectionPods(): Promise<void> {
   const namespace = getKubernetesNamespace()
   const now = Date.now()
@@ -551,7 +579,26 @@ export async function sweepInjectionPods(): Promise<void> {
   const idleTimeout = Number(process.env.INJECTION_IDLE_TIMEOUT_MS || 10 * 60_000)
   const orphanTimeout = Number(process.env.INJECTION_ORPHAN_TIMEOUT_MS || 60 * 60_000)
 
+  let preservedIds: Set<string>
+  try {
+    const expiredReservations = await claimExpiredPreservedPodReservations()
+    for (const reservation of expiredReservations) {
+      try {
+        await deleteInjectionSession(reservation.sessionId)
+        await deletePodReservation({ sessionId: reservation.sessionId, ownerIpHash: '' })
+        console.log(`Removed preserved injection pod ${sessionPodName(reservation.sessionId)} after its 30 minute lease expired`)
+      } catch (error) {
+        console.error(`Could not remove expired preserved pod ${sessionPodName(reservation.sessionId)}: ${(error as Error).message}`)
+      }
+    }
+    preservedIds = new Set(await getPreservedPodReservationIds())
+  } catch (error) {
+    console.error(`Could not check preserved injection pod leases: ${(error as Error).message}`)
+    return
+  }
+
   for (const session of injectionSessions.values()) {
+    if (preservedIds.has(session.id)) continue
     if (now - session.lastSeenAt >= idleTimeout) {
       try {
         await deleteInjectionSession(session.id)
@@ -574,7 +621,7 @@ export async function sweepInjectionPods(): Promise<void> {
     for (const pod of pods.items || []) {
       const id = pod.metadata?.labels?.[SESSION_LABEL]
       const createdAt = pod.metadata?.creationTimestamp?.getTime() ?? now
-      if (id && !injectionSessions.has(id) && now - createdAt > orphanTimeout) {
+      if (id && !preservedIds.has(id) && !injectionSessions.has(id) && now - createdAt > orphanTimeout) {
         await deleteInjectionSession(id)
         console.log(`Removed orphaned injection pod ${pod.metadata?.name || id}`)
       }
@@ -631,12 +678,6 @@ function extractIdFromRequest(payload:unknown): string |  undefined {
 }
 
 export async function getPromptJson(request: IncomingMessage, response:ServerResponse): Promise<void> {
-  kubeConfig = new KubeConfig()
-  kubeConfig.loadFromDefault()
-  const namespace = getKubernetesNamespace()
-
-  const exec = new Exec(kubeConfig);
-
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST')
     return sendJson(response, 405, { error: 'Use POST to read the prompt json from the Kubernetes pod.' })
@@ -654,56 +695,56 @@ export async function getPromptJson(request: IncomingMessage, response:ServerRes
     return sendJson(response, httpError.status || 503, { error: httpError.message || 'Could not get pod json' })
   }
 
-  const podname = sessionPodName(id)
-
   try {
-    let output = "";
-    
-    const stdout = new Writable({
-        write(chunk, encoding, callback) {
-            output += chunk.toString();
-            callback();
-        }
-    });
-
-    const contents = await new Promise<unknown[]>((resolve, reject) => {
-        exec.exec(
-            namespace,
-            podname,
-            "opencode",
-            ["cat", PROMPT_JSON_PATH],
-            stdout,
-            null,
-            null,
-            false,
-            (status) => {
-                if (status.status !== "Success") {
-                    reject(new Error(JSON.stringify(status)));
-                    return;
-                }
-
-                try {
-                    const records = output
-                        .split("\n")
-                        .filter(line => line.trim())
-                        .map(line => JSON.parse(line));
-
-                    resolve(records);
-                } catch (error) {
-                    reject(error);
-                }
-            }
-        ).catch(reject);
-    });
-
+    const contents = await readPromptJsonForSession(id)
     return sendJson(response, 200, { "prompt": contents })
 
   } catch (error) {
     const httpError = error as HttpError
-    console.error(`Failed to get json contents for pod ${podname}`, httpError)
-    return sendJson(response, httpError.status || 500, { error: httpError.message || `Could not get jsonl contents from pod ${podname}.` })
+    console.error(`Failed to get prompt json for pod ${sessionPodName(id)}`, httpError)
+    return sendJson(response, httpError.status || 500, { error: httpError.message || `Could not get jsonl contents from pod ${sessionPodName(id)}.` })
   }
 }
 
-  
+export async function readPromptJsonForSession(id: string): Promise<unknown[]> {
+  if (!validSessionId(id)) throw new Error('A valid injection session ID is required.')
+  kubeConfig = new KubeConfig()
+  kubeConfig.loadFromDefault()
+  const namespace = getKubernetesNamespace()
+  const exec = new Exec(kubeConfig)
+  const podname = sessionPodName(id)
+  let output = ''
+  const stdout = new Writable({
+    write(chunk, encoding, callback) {
+      output += chunk.toString()
+      callback()
+    },
+  })
+
+  return new Promise<unknown[]>((resolve, reject) => {
+    exec.exec(
+      namespace,
+      podname,
+      'opencode',
+      ['cat', PROMPT_JSON_PATH],
+      stdout,
+      null,
+      null,
+      false,
+      (status) => {
+        if (status.status !== 'Success') {
+          reject(new Error(JSON.stringify(status)))
+          return
+        }
+        try {
+          resolve(output.split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line)))
+        } catch (error) {
+          reject(error)
+        }
+      },
+    ).catch(reject)
+  })
+}
+
+
 

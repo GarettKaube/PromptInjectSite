@@ -27,7 +27,7 @@ function AboutPanel() {
       <header className="about-panel-header">
         <div className="bg-[linear-gradient(100deg,#7295f0_0%,#8a7bec_52%,#b07be5_100%)] p-3 rounded-xl">
                     <BookOpenText size={26} color="white"/>
-                </div>
+        </div>
         
         <h2 id="about-heading" className="text-gray-900 dark:text-white">About</h2>
       </header>
@@ -329,7 +329,7 @@ export function Home({ theme, onToggleTheme }: HomeProps) {
               block: "start"
           });
       }
-  }, [location]);
+    }, [location]);
   
   return (
     
