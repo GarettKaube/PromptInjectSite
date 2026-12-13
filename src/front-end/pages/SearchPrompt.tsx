@@ -101,14 +101,19 @@ export function SearchPrompts({ theme, onToggleTheme }: Props) {
                                     (<Panel className='bg-white px-2 py-2'> <h2 className='border-b border-white py-1 text-black dark:text-white'>Injected text:</h2><p className='text-gray-500 dark:text-gray-300'>{a.inj_prompt}</p>
                                     </Panel>) : <></>}
                                     <details key={`${index}-${a.sessionid}`}
-                                    className='bg-gray-200 px-2 py-2 rounded-md  hover:bg-gray-300'
+                                    className='bg-gray-200 px-2 py-2 rounded-md   dark:bg-[rgba(20,24,33,0.5)]
+                                     not-open:hover:bg-gray-100 dark:not-open:hover:bg-gray-700 
+                                     smooth-details transition-colors
+                                     ' 
                                     
-                                    >
-                                        <summary className='text-gray-500'>View Trace</summary>
-                                        <ToolCallList calls={a.toolCalls} trace={a.model_trace} />
-                                        <Panel className='bg-white px-2 py-2 flex gap-2'><h2 className='text-gray-900'>Number of Succesful Attacks:</h2>
-                                        <p className='text-gray-500 dark:text-gray-300'>{a.numSuccessfulAttacks}</p>
-                                    </Panel>
+                                    >   
+                                        
+                                            <summary className='text-gray-500 cursor-pointer dark:text-gray-300'>View Trace</summary>
+                                            <ToolCallList calls={a.toolCalls} trace={a.model_trace} />
+                                            <Panel className='bg-white px-2 py-2 flex gap-2 dark:bg-gray-500'><h2 className='text-gray-900'>Number of Succesful Attacks:</h2>
+                                            <p className='text-gray-500 dark:text-gray-300'>{a.numSuccessfulAttacks}</p>
+                                            </Panel>
+                                        
                                     </details>
                                     
                                 </Panel>

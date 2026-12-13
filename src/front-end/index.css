@@ -19,7 +19,22 @@
   box-sizing: border-box;
 }
 
+@layer components {
+    .smooth-details {
+        interpolate-size: allow-keywords;
 
+        &::details-content {
+            height: 0;
+            overflow: hidden;
+            transition: height 300ms ease-in-out,
+                        content-visibility 300ms allow-discrete;
+        }
+
+        &[open]::details-content {
+            height: auto;
+        }
+    }
+}
 
 
 html {
