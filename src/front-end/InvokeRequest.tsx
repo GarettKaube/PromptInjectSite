@@ -65,7 +65,7 @@ export async function invokeRequest(
     if (job.status === 'active' || job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
       onQueuedChange?.(false)
       onQueuedSymbol?.(<div className="size-6 animate-spin rounded-full
-                border-4 border-gray-300 border-t-blue-500 dark:border-gray-500 dark:border-t-blue-500" />)
+                border-4 border-gray-300 border-t-blue-300 dark:border-gray-500 dark:border-t-blue-300" />)
       
     }
     if (job.status === 'failed' || job.status === 'cancelled') {
