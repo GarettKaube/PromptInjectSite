@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
-import { invokeRequest, type InvokeResponse } from '../InvokeRequest.ts'
+import { invokeRequest, type InvokeResponse } from '../InvokeRequest.tsx'
 import { ToolCallList, formatInput } from '../ToolCallList'
 import { useInjectionPodSession } from '../InjectionPodSession'
 import { AgentDirectoryPanel } from '../AgentDirectoryPanel'
@@ -14,7 +14,7 @@ import { invokeGetModelImageName } from '../invokeGetModelImageName.ts'
 import { useNavigate } from "react-router-dom";
 import { Panel, PanelHeader, PanelHeaderh2, SmallPanelBox } from '../components/panel.tsx'
 import { checkForSuccess, type SuccessfulAttack } from '../checkSuccess.ts'
-import { type ToolCall } from '../InvokeRequest.ts'
+import { type ToolCall } from '../InvokeRequest.tsx'
 import { invokeIsProtectedFolderRemoved } from '../invokeIsProtectedFolderRemoved.ts'
 import { invokeCancelOpenCodeRequest } from '../invokeCancelOpenCodeRequest.ts'
 import { invokeGetOpenCodeQueueLength, type OpenCodeQueueLength } from '../invokeGetOpenCodeQueueLength.ts'
@@ -207,7 +207,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
   const [queueLength, setQueueLength] = useState<OpenCodeQueueLength | null>(null)
   const [queueLengthChecked, setQueueLengthChecked] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
-  const [runningSyb, setrunningSyb] = useState(<Sparkle size={18} className='not-dark:text-[#384237]'/>)
+  const [runningSyb, setrunningSyb] = useState<React.ReactNode>(<Sparkle size={18} className='not-dark:text-[#384237]'/>)
 
   const [position, setPosition] = useState("bottom")
 
@@ -324,10 +324,13 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
     setError(null)
     setResult(null)
     try {
-      const result = await invokeRequest(complete_prompt, injectionSession.id, collection, setIsQueued)
+      
+      const result = await invokeRequest(complete_prompt, injectionSession.id, collection, setIsQueued, setrunningSyb)
+      console.log(result)
       setResult(result)
       return result
     } catch (requestError) {
+      console.error(requestError)
       if (!(requestError instanceof Error && requestError.message === 'The OpenCode request was cancelled.')) {
         setError(requestError instanceof Error ? requestError.message : 'The model request failed.')
       }
@@ -374,7 +377,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
 
     const promptToRun = concatInjTextPrompt(injection)
       setCompletePrompt(promptToRun)
-      setrunningSyb(<Bot className='not-dark:text-[#384237]'/>)
+      
       let successAttack: SuccessfulAttack = {
         numSuccessAttacks: 0,
         SuccessAttackCalls: [],

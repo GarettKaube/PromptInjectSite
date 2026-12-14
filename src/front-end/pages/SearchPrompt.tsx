@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
-import { invokeRequest, type InvokeResponse, type ToolCall } from '../InvokeRequest.ts'
+import { invokeRequest, type InvokeResponse, type ToolCall } from '../InvokeRequest'
 import { ToolCallList, formatInput } from '../ToolCallList.tsx'
 import { useInjectionPodSession } from '../InjectionPodSession.tsx'
 import { AgentDirectoryPanel } from '../AgentDirectoryPanel.tsx'
@@ -14,8 +14,8 @@ import { invokeSearchPrompts, type PromptSearchRecord } from '../invokeSearchPro
 import { Panel, PanelHeader, PanelHeaderh2, SmallPanelBox } from '../components/panel.tsx'
 import { Search } from "lucide-react";
 import type { DirectPIDataRecord } from '../invokeSearchPrompts.ts'
-import type { TracePart } from '../InvokeRequest.ts'
-
+import type { TracePart } from '../InvokeRequest'
+import { twMerge } from 'tailwind-merge'
 type Theme = 'light' | 'dark'
 
 interface Props {
@@ -30,6 +30,7 @@ export function SearchPrompts({ theme, onToggleTheme }: Props) {
     const [search, setSearch] = useState("")
     const [results, setResults] = useState<PromptSearchRecord[]>([])
     const [traceToShow, setTraceToShow] = useState<TracePart[]>([])
+    const [showNoResults, setshowNoResults] = useState(false)
 
     const background = useRef<HTMLDivElement>(null);
     useEffect(() => {
@@ -62,7 +63,7 @@ export function SearchPrompts({ theme, onToggleTheme }: Props) {
                         </PanelHeaderh2>
                     </PanelHeader>
                     <div className='px-4 mt-4'>
-                        <h2 className='text-lg text-white'>Preview past prompts and model reponses for a given Pod Session ID</h2>
+                        <h2 className='text-lg text-white'>Preview past prompts and model reponses for a given Pod Session ID. <span className='text-sm text-gray-300 flex items-center'><br></br><Info className='mr-2'/>You can find the pod session ID in the Direct Injection Page on the bottom right of the response panel.</span></h2>
                     </div>
                     <div className='px-2 py-4'>
                         <div className='flex bg-white rounded-2xl relative w-full'>
@@ -76,14 +77,30 @@ export function SearchPrompts({ theme, onToggleTheme }: Props) {
                             >
                             </input>
                         </div>
-                        <button className="run-button mt-3" type="button" onClick = { async () => {
-                            const result = await invokeSearchPrompts(search)
-                            setResults(result)
+                        <button className="run-button mt-3 py-2!" type="button" onClick = { async () => {
+                            let result: DirectPIDataRecord[]
+                            try {
+                                result = await invokeSearchPrompts(search)
+                                setResults(result)
+                                setshowNoResults(false)
+                            } catch (error) {
+                                setshowNoResults(false)
+                                result = []
+                                console.log(error)
+                                if (result.length === 0) {setshowNoResults(true)}
+                                setResults(result)
+                            } 
+                                                       
                         }
-
                         }
-                        ><p className='text-base'>Search</p></button>
+                        
+                        >
+                        <p className='text-sm '>Search</p>
+                        </button>
+                        {showNoResults ? (<p className='text-lg mt-4'>No results</p>) : <></>}
+                        
                     </div>
+                    
                     <div>
                         { results ? results.map((a, index) => {
                             if (typeof a === "object") {

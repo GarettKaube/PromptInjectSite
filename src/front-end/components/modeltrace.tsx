@@ -2,7 +2,7 @@ import { Panel, PanelHeader, PanelHeaderh2, SmallPanelBox } from './panel.tsx'
 import { Play, Info, RotateCcw, MessageCircleText, Check,
   SquarePen, Sparkle, Bot, Moon, Sun, ChevronDown, SquareExclamationPoint, 
   ChevronUp, Database, Wrench} from 'lucide-react';
-import { ToolCall } from '../InvokeRequest.ts';
+import { ToolCall } from '../InvokeRequest';
 import { ToolCallList, formatInput } from '../ToolCallList'
 
 interface modelTracProps {

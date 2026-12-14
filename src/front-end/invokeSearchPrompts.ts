@@ -1,5 +1,5 @@
 import type { Attacks } from './checkSuccess.ts'
-import type { ToolCall, TracePart } from './InvokeRequest.ts'
+import type { ToolCall, TracePart } from './InvokeRequest'
 import type { PromptResponse } from './invokegetPromptJson.ts'
 
 export type DirectPIDataRecord = {

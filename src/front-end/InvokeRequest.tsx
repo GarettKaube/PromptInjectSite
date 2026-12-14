@@ -1,5 +1,6 @@
 import { invokeQueueOpenCodeJob } from './invokeQueueOpenCodeJob.ts'
 import { invokeCheckOpenCodeJob } from './invokeCheckOpenCodeJob.ts'
+import { Circle } from 'lucide-react'
 
 export interface InvokeResponse {
   text: string
@@ -48,14 +49,24 @@ export async function invokeRequest(
   injectionId: string,
   collection: InvokeCollectionMetadata,
   onQueuedChange?: (isQueued: boolean) => void,
+  onQueuedSymbol?: (queuedSymbol: React.ReactNode) => void
 ): Promise<InvokeResponse> {
+  console.log("Request inbvokerd",collection)
   const queued = await invokeQueueOpenCodeJob(prompt, injectionId, collection)
   onQueuedChange?.(true)
+  onQueuedSymbol?.(<span className="inline-flex gap-1">
+    <span className="animate-pulse"><Circle size={8}/></span>
+    <span className="animate-pulse [animation-delay:200ms]"><Circle size={8}/></span>
+    <span className="animate-pulse   [animation-delay:400ms]"><Circle size={8}/></span>
+  </span>)
 
   while (true) {
     const job = await invokeCheckOpenCodeJob(queued.jobId)
     if (job.status === 'active' || job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
       onQueuedChange?.(false)
+      onQueuedSymbol?.(<div className="size-6 animate-spin rounded-full
+                border-4 border-gray-300 border-t-blue-500 dark:border-gray-500 dark:border-t-blue-500" />)
+      
     }
     if (job.status === 'failed' || job.status === 'cancelled') {
       const message = typeof job.error === 'object' && job.error !== null && 'message' in job.error
@@ -64,6 +75,7 @@ export async function invokeRequest(
       throw new Error(message)
     }
     if (job.status === 'completed') {
+
       const output = job.output
       if (typeof output !== 'object' || output === null
         || !('text' in output) || typeof output.text !== 'string'

@@ -1,4 +1,4 @@
-import type { InvokeCollectionMetadata } from './InvokeRequest.ts'
+import type { InvokeCollectionMetadata } from './InvokeRequest'
 
 export interface QueuedOpenCodeJob {
   jobId: string

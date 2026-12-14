@@ -2,6 +2,10 @@ import type { TracePart, ToolCall } from './InvokeRequest'
 import { useState } from 'react'
 import { SquareCode, SquareChartGantt } from 'lucide-react'
 
+import ReactMarkdown from 'react-markdown'
+import remarkMath from 'remark-math'
+import rehypeKatex from 'rehype-katex'
+
 interface ToolCallListProps {
   calls: ToolCall[]
   trace?: TracePart[]
@@ -41,7 +45,12 @@ function OutputBox({text, isopen, label }: OutputBoxProps) {
           `}>
               <div className="overflow-hidden min-h-0">
                   <div className="p-3">
-                      {text}
+                      <ReactMarkdown 
+                      remarkPlugins={[remarkMath]}
+                      rehypePlugins={[rehypeKatex]}
+                      >
+                        {text}
+                      </ReactMarkdown>
                   </div>
               </div>
           </div>
