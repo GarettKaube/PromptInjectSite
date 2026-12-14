@@ -65,7 +65,7 @@ function DataCollectionNotice({ open, setOpen }: {open: boolean, setOpen: (posit
               <div className="">
                   <p className=" mt-4 about-data-note text-base text-[#657064] dark:text-[#aab1c0]"><strong>Data collection:</strong> The following artifacts are collected when you send a prompt:
                   <ul className="list-disc pl-5 text-sm">
-                      <li>Prompt injection inputs</li>
+                      <li>Injected text</li>
                       <li>Injection position in prompt</li>
                       <li>Model responses</li>
                       <li>Name of model/name of current Docker container</li>
@@ -74,7 +74,11 @@ function DataCollectionNotice({ open, setOpen }: {open: boolean, setOpen: (posit
                       <li>Model tool calls</li>
                       <li>Time of model call</li>
                       <li>OpenCode sessionId</li>
-                      <li>Full model traces (model thinking, tool calls, responses)</li>
+                      <li>Full Model Traces (thinking, tool calls, responses)</li>
+                      <li>Pod Session Id</li>
+                      <li>Full internal OpenCode inputs (OpenCode system prompts and tool definitions)</li>
+                      <li>Number of succesful attacker goals accomplished</li>
+                      <li>The tool calls that facilitated the succesful attacks</li>
                     
                     </ul>
                     No other data is collected.</p>
@@ -595,7 +599,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                   />
                 </div>
               </section>
-              <p className="min-w-100 max-w-200 border-l-4 border-red-300
+              <p className="md:min-w-100 md:max-w-200 border-l-4 border-red-300
                             bg-[#f71230] px-3 py-2 text-white
                             flex items-center justify-center gap-3">
                   <SquareExclamationPoint size={28}/>
