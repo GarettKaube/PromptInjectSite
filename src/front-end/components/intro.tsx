@@ -1,6 +1,6 @@
 import { Panel, PanelHeader, PanelHeaderh2, SmallPanelBox } from "./panel"
 import { Link } from "react-router-dom"
-import { Play, Info, Bot, SquarePlay, Lock, HeartPulse, Circle} from 'lucide-react';
+import { Play, Info, Bot, SquarePlay, Lock, HeartPulse, Circle, MoveRight} from 'lucide-react';
 import { FaPlay, FaArrowRight } from "react-icons/fa";
 import { useEffect, useRef, type ReactNode } from "react";
 
@@ -113,7 +113,7 @@ export function Intro({ ollama_status, db_status, kube_status
                          border-gray-50/30 dark:border-gray-50/30 mb-4 md:mb-0
                          ">
                             <PanelHeader className="items-center align-middle flex justify-center border-[#34334d]/0 dark:border-white/0">
-                                <SmallPanelBox ><Bot className="size-5 md:size-8 lg:size-6" color={"white"}/></SmallPanelBox>
+                                <SmallPanelBox ><FaPlay className="size-5 md:size-8 lg:size-6" color={"white"}/></SmallPanelBox>
                                 <PanelHeaderh2 className=" text-sm md:text-2xl text-white">
                                     Mode Selection
                                 </PanelHeaderh2>
