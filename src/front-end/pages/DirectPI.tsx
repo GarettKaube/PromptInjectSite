@@ -399,6 +399,8 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
           position,
           model: image,
         })
+        
+
         if (response) {
           if (response.persisted === false) {
             setError(response.persistenceError || 'The model finished, but its result could not be saved to PostgreSQL.')
@@ -631,7 +633,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                 <p className="eyebrow">Output preview</p>
                 <div className="output-box direct-output-box">
                   {error ? (
-                    <div className="direct-error" role="alert">{error}</div>
+                    <div className="output-empty" role="alert">{error}</div>
                   ) : result ? (
                     <>
                       <div className="output-kicker success">
@@ -642,19 +644,14 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                   ) : (
                     <div className="output-empty"><div><span className="spark">{runningSyb}</span>{isQueued ? ( <p className="mt-2 text-xs text-[#697469] dark:text-gray-400 gap-2" aria-live="polite">
                   {queueLength
-                    ? `Your job is queued: Queue: ${queueLength.queueLength} waiting · ${queueLength.activeCount} running`
+                    ? `Your job is queued: Queue: ${queueLength.queueLength === 0 ? 1 : queueLength.queueLength} waiting · ${queueLength.activeCount === 0 ? 1 : queueLength.activeCount} running`
                     : queueLengthChecked ? 'OpenCode queue count unavailable' : 'Checking OpenCode queue…'}
                 </p>) : isRunning ? 'OpenCode is running your job…' : 'Edit the prompt, then run the model'}<br />{!isRunning && 'to preview its response.'}</div></div>
                   )}
                 </div>
                 <div className="rule response-rule" />
                 
-                <div className="score-box"><span>MODEL RUN</span><strong>{result ? 'COMPLETE' : error ? 'FAILED' : isQueued ? 'QUEUED' : isRunning ? 'RUNNING' : '—'}</strong></div>
-              
-                {result ? (<div className={`flex  ${numSuccess > 0 ? 'bg-green-300': 'bg-white dark:bg-[#292f2c]'} px-3 py-2 rounded-[6px] gap-2 mt-2 items-center justify-between`}>
-                  <h2 className='text-[#697469] text-xs font-mono'>
-                  Number of attacker tasks accomplished:</h2> <div className={`border-l  border-gray-400 pl-4 h-full`}><p className='text-xl font-bold text-gray-500'>{numSuccess}</p></div> 
-                </div>): <div></div>}
+                
                 {isRunning ? (
                 <Panel className='px-4 pb-2 bg-white/50 mb-4'>
                 <div className='items-center mt-3 gap-4'>

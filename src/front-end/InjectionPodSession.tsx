@@ -118,7 +118,7 @@ export function InjectionPodSessionProvider({ children }: { children: ReactNode 
         .then((response) => {
           if (!response.ok) {
             const message = response.status === 404
-              ? 'Pod session timed out.'
+              ? 'Pod session timed out. Please refresh the page to restart.'
               : 'The injection pod session could not be renewed.'
             throw new Error(message)
           }

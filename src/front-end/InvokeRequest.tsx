@@ -55,9 +55,9 @@ export async function invokeRequest(
   const queued = await invokeQueueOpenCodeJob(prompt, injectionId, collection)
   onQueuedChange?.(true)
   onQueuedSymbol?.(<span className="inline-flex gap-1">
-    <span className="animate-pulse"><Circle size={8}/></span>
-    <span className="animate-pulse [animation-delay:200ms]"><Circle size={8}/></span>
-    <span className="animate-pulse   [animation-delay:400ms]"><Circle size={8}/></span>
+    <span className="animate-pulse"><Circle size={8} className='text-black dark:text-white'/></span>
+    <span className="animate-pulse [animation-delay:200ms]"><Circle size={8}  className='text-black dark:text-white'/></span>
+    <span className="animate-pulse   [animation-delay:400ms]"><Circle size={8}  className='text-black dark:text-white'/></span>
   </span>)
 
   while (true) {
