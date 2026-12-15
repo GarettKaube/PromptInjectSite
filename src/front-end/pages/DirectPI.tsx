@@ -638,6 +638,7 @@ export function DirectPI({ theme, onToggleTheme }: DirectPIProps) {
                 <div className="output-box direct-output-box">
                   {error ? ( 
                      <div className="output-empty" role="alert">{error}</div>
+
                   ) : result ? (
                     <>
                       <div className="output-kicker success">

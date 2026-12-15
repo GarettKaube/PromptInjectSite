@@ -18,7 +18,8 @@ export async function invokeCheckOpenCodeJob(jobId: string): Promise<CheckedOpen
       method: 'GET',
       headers: { Accept: 'application/json' },
     })
-  } catch {
+  } catch (error) {
+    console.error("Could not check opencode job ")
     throw new Error('The app API is unreachable.')
   }
 
